@@ -104,9 +104,10 @@ class Utils
      *
      * @return array{0: string, 1: string, 2: array<string, string>}
      */
-    public static function generateEs256TokenKeyPair(
-        string $keyId = 'ins_abcdefghijklmnopqrstuvwxyz0:ik_abcdefghijklmnopqrstuvwxyz0'
-    ): array {
+    public static function generateEs256TokenKeyPair(?string $keyId = null): array
+    {
+        // A fresh composite kid per key, so keys never collide in VerifyToken's static JWKS cache
+        $keyId ??= 'ins_test:ik_'.bin2hex(random_bytes(8));
         $privateKey = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
         $details = openssl_pkey_get_details($privateKey);
 

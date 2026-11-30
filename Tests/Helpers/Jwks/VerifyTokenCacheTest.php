@@ -280,6 +280,37 @@ final class VerifyTokenCacheTest extends TestCase
         $this->assertCount(1, file($this->directory.'/requests.log'));
     }
 
+    public function test_verify_token_local_key_fallback_jwks_unavailable_fails_to_load()
+    {
+        // GIVEN the RSA key pinned, a secret key and an ES256 token, so verification needs the JWKS
+        [$es256Token, , $ecJwk] = Utils::generateEs256TokenKeyPair();
+        $this->serveKeys([$this->rsaJwk(), $ecJwk]);
+        $errorLog = ini_set('error_log', $this->directory.'/errors.log');
+
+        // WHEN the Backend API answers 503, or nothing listens at its address
+        $fixture = json_decode(file_get_contents($this->directory.'/response.json'), true, flags: JSON_THROW_ON_ERROR);
+        file_put_contents($this->directory.'/response.json', json_encode(['status' => 503] + $fixture, JSON_THROW_ON_ERROR));
+        $socket = stream_socket_server('tcp://127.0.0.1:0');
+        $unreachable = 'http://'.stream_socket_get_name($socket, false);
+        fclose($socket);
+
+        // THEN verification fails with a TokenVerificationException rather than a Guzzle exception
+        try {
+            foreach ([$this->apiUrl, $unreachable] as $apiUrl) {
+                $options = new VerifyTokenOptions(secretKey: 'sk_test_first', jwtKey: $this->publicKey, apiUrl: $apiUrl);
+                try {
+                    VerifyToken::verifyToken($es256Token, $options);
+                    $this->fail("Expected the JWKS at {$apiUrl} to fail to load.");
+                } catch (TokenVerificationException $ex) {
+                    $this->assertSame(TokenVerificationErrorReason::$JWK_FAILED_TO_LOAD, $ex->getReason());
+                }
+            }
+        } finally {
+            ini_set('error_log', $errorLog);
+        }
+        $this->assertCount(1, file($this->directory.'/requests.log'));
+    }
+
     /** @return array<string, string> */
     private function rsaJwk(): array
     {

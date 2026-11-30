@@ -11,6 +11,7 @@ use Firebase\JWT\Key;
 use Firebase\JWT\SignatureInvalidException;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
+use GuzzleHttp\Exception\GuzzleException;
 use phpseclib3\Crypt\PublicKeyLoader;
 use stdClass;
 
@@ -360,15 +361,18 @@ class VerifyToken
     {
         $authKey = self::getJwksAuthKey($options);
 
-        $client = new Client();
+        // Bounded so a slow Backend API cannot hold up the request being authenticated.
+        $client = new Client(['connect_timeout' => 5, 'timeout' => 10]);
         try {
             $response = $client->request('GET', "{$options->getApiUrl()}/{$options->getApiVersion()}/jwks", [
                 'headers' => [
                     'Authorization' => "Bearer {$authKey}",
                 ],
             ]);
-        } catch (ClientException $ex) {
-            throw new TokenVerificationException(TokenVerificationErrorReason::$JWK_FAILED_TO_LOAD, $ex);
+        } catch (GuzzleException $ex) {
+            // An invalid secret key (4xx), a Backend API error (5xx) and a network failure all
+            // mean the JWKS could not be loaded.
+            throw new TokenVerificationException(TokenVerificationErrorReason::$JWK_FAILED_TO_LOAD, $ex instanceof Exception ? $ex : null);
         }
 
         try {
