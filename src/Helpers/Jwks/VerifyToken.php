@@ -2,24 +2,29 @@
 
 namespace Clerk\Backend\Helpers\Jwks;
 
-use Clerk\Backend\Utils;
 use Exception;
 use Firebase\JWT\BeforeValidException;
 use Firebase\JWT\ExpiredException;
+use Firebase\JWT\JWK;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use Firebase\JWT\SignatureInvalidException;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use phpseclib3\Crypt\PublicKeyLoader;
-use phpseclib3\Crypt\RSA;
-use phpseclib3\Math\BigInteger;
-use Speakeasy\Serializer\DeserializationContext;
 use stdClass;
 
 class VerifyToken
 {
+    /** Session token algorithms that RSA keys can verify. */
+    private const RSA_ALGORITHMS = ['RS256', 'RS384', 'RS512'];
+
+    /** The only session token algorithm that EC keys can verify, on the P-256 curve. */
+    private const EC_ALGORITHM = 'ES256';
+
     private static ?Cache $jwkCache = null;
+
+    private static bool $warnedLocalKeyFallback = false;
 
     /**
      * Verifies the given JWT token.
@@ -37,14 +42,14 @@ class VerifyToken
             return self::verifyMachineToken($token, $options);
         }
 
-        $publicKey = $options->getJwtKey() !== null
-            ? self::getLocalJwtKey($options->getJwtKey())
-            : self::getRemoteJwtKey($token, $options);
+        $key = $options->getJwtKey() !== null
+            ? self::getLocalJwtKey($token, $options->getJwtKey(), $options)
+            : self::getRemoteJwtKey($token, self::parseAlgorithm($token), $options);
 
         JWT::$leeway = $options->getClockSkewInMs() / 1000;
 
         try {
-            $payload = JWT::decode($token, new Key($publicKey, 'RS256'));
+            $payload = JWT::decode($token, $key);
         } catch (ExpiredException $ex) {
             throw new TokenVerificationException(TokenVerificationErrorReason::$TOKEN_EXPIRED, $ex);
         } catch (BeforeValidException $ex) {
@@ -135,88 +140,196 @@ class VerifyToken
         return $payload;
     }
 
-    private static function getLocalJwtKey(string $jwtKey): string
+    /**
+     * Resolves the key for the pinned PEM public key (networkless verification).
+     *
+     * The pinned key decides which algorithms it can verify: an RSA key verifies RS256, RS384
+     * and RS512, and a P-256 EC key verifies ES256 only. When the token is signed with an
+     * algorithm the pinned key cannot verify (for example, an ES256 token with an RSA key pinned
+     * before the instance started signing with ES256), verification falls back to the JWKS if a
+     * secret key is configured, and fails otherwise.
+     */
+    private static function getLocalJwtKey(string $token, string $jwtKey, VerifyTokenOptions $options): Key
     {
         try {
-            $rsaKey = PublicKeyLoader::load($jwtKey);
-            $stringKey = $rsaKey->toString('PKCS8');
-
-            /** @phpstan-ignore-next-line */
-            return $stringKey;
+            $publicKey = PublicKeyLoader::load($jwtKey)->toString('PKCS8');
         } catch (Exception $ex) {
             throw new TokenVerificationException(TokenVerificationErrorReason::$JWK_LOCAL_INVALID, $ex);
         }
+
+        $opensslKey = openssl_pkey_get_public($publicKey);
+        if ($opensslKey === false) {
+            throw new TokenVerificationException(TokenVerificationErrorReason::$JWK_LOCAL_INVALID);
+        }
+        $details = openssl_pkey_get_details($opensslKey);
+        if ($details === false) {
+            throw new TokenVerificationException(TokenVerificationErrorReason::$JWK_LOCAL_INVALID);
+        }
+
+        $algorithms = match (true) {
+            $details['type'] === OPENSSL_KEYTYPE_RSA => self::RSA_ALGORITHMS,
+            $details['type'] === OPENSSL_KEYTYPE_EC && ($details['ec']['curve_name'] ?? null) === 'prime256v1' => [self::EC_ALGORITHM],
+            default => throw new TokenVerificationException(TokenVerificationErrorReason::$JWK_LOCAL_INVALID),
+        };
+
+        $alg = self::parseAlgorithm($token);
+        if (in_array($alg, $algorithms, true)) {
+            return new Key($opensslKey, $alg);
+        }
+
+        if ($options->getSecretKey() === null && $options->getMachineSecretKey() === null) {
+            throw new TokenVerificationException(TokenVerificationErrorReason::$TOKEN_INVALID_SIGNATURE);
+        }
+
+        if (! self::$warnedLocalKeyFallback) {
+            self::$warnedLocalKeyFallback = true;
+            error_log("Clerk: the configured JWT key cannot verify {$alg} session tokens, so they are verified against the JWKS instead. Update the JWT key from the Clerk Dashboard to keep verifying them without a network request.");
+        }
+
+        return self::getRemoteJwtKey($token, $alg, $options);
     }
 
-    private static function getRemoteJwtKey(string $token, VerifyTokenOptions $options): string
+    private static function getRemoteJwtKey(string $token, string $alg, VerifyTokenOptions $options): Key
     {
-        // Initialize cache if needed
+        $kid = self::parseKid($token);
+
+        return self::keyFromJwk(self::findRemoteJwk($kid, $options), $alg);
+    }
+
+    /**
+     * Finds the JWK for the given kid. The whole JWKS is cached per configuration; when a cached
+     * JWKS does not contain the kid (for example, after a signing key was added), the JWKS is
+     * fetched again once and replaces the cached one.
+     *
+     * @return array<string, mixed>
+     */
+    private static function findRemoteJwk(string $kid, VerifyTokenOptions $options): array
+    {
         if (self::$jwkCache === null) {
             self::$jwkCache = new Cache();
         }
 
-        $kid = self::parseKid($token);
-        $cacheKey = self::jwkCacheKey($kid, $options);
+        $cacheKey = self::jwkCacheKey($options);
 
         if (! $options->getSkipJwksCache()) {
-            // Check cache first
-            $cachedPem = self::$jwkCache->get($cacheKey);
-            if ($cachedPem !== null) {
-                return $cachedPem;
-            }
-        }
-
-        // Not in cache, fetch from API
-        $jwks = self::fetchJwks($options);
-        if ($jwks->keys === null) {
-            throw new TokenVerificationException(TokenVerificationErrorReason::$JWK_REMOTE_INVALID);
-        }
-
-        foreach ($jwks->keys as $key) {
-            if ($key->kid === $kid) {
-                if ($key->n === null || $key->e === null) {
-                    throw new TokenVerificationException(TokenVerificationErrorReason::$JWK_REMOTE_INVALID);
-                }
-                try {
-                    $rsaModulus = JWT::urlsafeB64Decode($key->n);
-                    $rsaExponent = JWT::urlsafeB64Decode($key->e);
-                    $rsaKey = RSA::loadPublicKey([
-                        'n' => new BigInteger($rsaModulus, 256),
-                        'e' => new BigInteger($rsaExponent, 256),
-                    ]);
-
-                    $pem = $rsaKey->toString('PKCS8');
-
-                    // Cache the PEM
-                    if (! $options->getSkipJwksCache()) {
-                        self::$jwkCache->set($cacheKey, $pem);
-                    }
-
-                    return $pem;
-                } catch (Exception $ex) {
-                    throw new TokenVerificationException(TokenVerificationErrorReason::$JWK_FAILED_TO_RESOLVE, $ex);
+            $cachedKeys = self::$jwkCache->get($cacheKey);
+            if ($cachedKeys !== null) {
+                $jwk = self::findJwk(json_decode($cachedKeys, true), $kid);
+                if ($jwk !== null) {
+                    return $jwk;
                 }
             }
         }
 
-        throw new TokenVerificationException(TokenVerificationErrorReason::$JWK_KID_MISMATCH);
+        $keys = self::fetchJwks($options);
+
+        if (! $options->getSkipJwksCache()) {
+            self::$jwkCache->set($cacheKey, json_encode($keys, JSON_THROW_ON_ERROR));
+        }
+
+        $jwk = self::findJwk($keys, $kid);
+        if ($jwk === null) {
+            throw new TokenVerificationException(TokenVerificationErrorReason::$JWK_KID_MISMATCH);
+        }
+
+        return $jwk;
+    }
+
+    /**
+     * @return ?array<string, mixed>
+     */
+    private static function findJwk(mixed $keys, string $kid): ?array
+    {
+        if (! is_array($keys)) {
+            return null;
+        }
+
+        foreach ($keys as $key) {
+            if (is_array($key) && ($key['kid'] ?? null) === $kid) {
+                return $key;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Builds the verification key for a JWK. The algorithm is bound by the key: an RSA JWK
+     * verifies RS256, RS384 or RS512, a P-256 EC JWK verifies ES256 only, and a JWK that carries
+     * "alg" verifies that algorithm only. A token whose algorithm the key does not permit fails
+     * with an invalid signature.
+     *
+     * @param  array<string, mixed>  $jwk
+     */
+    private static function keyFromJwk(array $jwk, string $alg): Key
+    {
+        $compatible = match ($jwk['kty'] ?? null) {
+            'RSA' => in_array($alg, self::RSA_ALGORITHMS, true),
+            'EC' => $alg === self::EC_ALGORITHM && ($jwk['crv'] ?? null) === 'P-256',
+            default => false,
+        };
+        if (! $compatible || (isset($jwk['alg']) && $jwk['alg'] !== $alg)) {
+            throw new TokenVerificationException(TokenVerificationErrorReason::$TOKEN_INVALID_SIGNATURE);
+        }
+
+        $requiredMembers = $jwk['kty'] === 'RSA' ? ['n', 'e'] : ['x', 'y'];
+        foreach ($requiredMembers as $member) {
+            if (! isset($jwk[$member]) || ! is_string($jwk[$member])) {
+                throw new TokenVerificationException(TokenVerificationErrorReason::$JWK_REMOTE_INVALID);
+            }
+        }
+
+        try {
+            $key = JWK::parseKey(['alg' => $alg] + $jwk);
+        } catch (Exception $ex) {
+            throw new TokenVerificationException(TokenVerificationErrorReason::$JWK_FAILED_TO_RESOLVE, $ex);
+        }
+        if ($key === null) {
+            throw new TokenVerificationException(TokenVerificationErrorReason::$JWK_FAILED_TO_RESOLVE);
+        }
+
+        return $key;
+    }
+
+    /**
+     * Returns the token's "alg" header, rejecting algorithms Clerk session tokens are never
+     * signed with (such as "none" or HS256).
+     */
+    private static function parseAlgorithm(string $token): string
+    {
+        $alg = self::parseHeader($token)->alg ?? null;
+        if (! is_string($alg) || ! in_array($alg, [...self::RSA_ALGORITHMS, self::EC_ALGORITHM], true)) {
+            throw new TokenVerificationException(TokenVerificationErrorReason::$TOKEN_INVALID);
+        }
+
+        return $alg;
     }
 
     private static function parseKid(string $token): string
     {
+        $kid = self::parseHeader($token)->kid ?? null;
+        if (! is_string($kid)) {
+            throw new TokenVerificationException(TokenVerificationErrorReason::$JWK_KID_MISMATCH);
+        }
+
+        return $kid;
+    }
+
+    private static function parseHeader(string $token): stdClass
+    {
         try {
-            $decodedHeader = JWT::jsonDecode(JWT::urlsafeB64Decode(explode('.', $token)[0]));
-            if (isset($decodedHeader->kid)) {
-                return $decodedHeader->kid;
-            }
+            $header = JWT::jsonDecode(JWT::urlsafeB64Decode(explode('.', $token)[0]));
         } catch (Exception $ex) {
             throw new TokenVerificationException(TokenVerificationErrorReason::$TOKEN_INVALID, $ex);
         }
+        if (! $header instanceof stdClass) {
+            throw new TokenVerificationException(TokenVerificationErrorReason::$TOKEN_INVALID);
+        }
 
-        throw new TokenVerificationException(TokenVerificationErrorReason::$JWK_KID_MISMATCH);
+        return $header;
     }
 
-    private static function jwkCacheKey(string $kid, VerifyTokenOptions $options): string
+    private static function jwkCacheKey(VerifyTokenOptions $options): string
     {
         $scope = json_encode([
             $options->getApiUrl(),
@@ -224,7 +337,7 @@ class VerifyToken
             self::getJwksAuthKey($options),
         ], JSON_THROW_ON_ERROR);
 
-        return hash('sha256', $scope).':'.$kid;
+        return hash('sha256', $scope);
     }
 
     private static function getJwksAuthKey(VerifyTokenOptions $options): string
@@ -237,7 +350,13 @@ class VerifyToken
         return $options->getMachineSecretKey() ?? $options->getSecretKey();
     }
 
-    private static function fetchJwks(VerifyTokenOptions $options): \Clerk\Backend\Models\Components\Jwks
+    /**
+     * Fetches the JWKS keys. The response is decoded directly rather than through the generated
+     * Jwks model, which does not carry the "y" coordinate of EC keys.
+     *
+     * @return array<mixed>
+     */
+    private static function fetchJwks(VerifyTokenOptions $options): array
     {
         $authKey = self::getJwksAuthKey($options);
 
@@ -253,18 +372,20 @@ class VerifyToken
         }
 
         try {
-            $serializer = Utils\JSON::createSerializer();
-            $wellKnownJWKS = $serializer->deserialize((string) $response->getBody(), '\Clerk\Backend\Models\Components\Jwks', 'json', DeserializationContext::create()->setRequireAllRequiredProperties(true));
-
+            $jwks = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
         } catch (Exception $ex) {
             throw new TokenVerificationException(TokenVerificationErrorReason::$JWK_FAILED_TO_LOAD, $ex);
         }
 
-        if ($wellKnownJWKS === null) {
+        if (! is_array($jwks)) {
+            throw new TokenVerificationException(TokenVerificationErrorReason::$JWK_FAILED_TO_LOAD);
+        }
+
+        if (! isset($jwks['keys']) || ! is_array($jwks['keys'])) {
             throw new TokenVerificationException(TokenVerificationErrorReason::$JWK_REMOTE_INVALID);
         }
 
-        return $wellKnownJWKS;
+        return $jwks['keys'];
     }
 
     /**

@@ -24,7 +24,7 @@ class VerifyTokenOptions
      *
      * @param  ?string  $secretKey  The Clerk secret key from the API Keys page in the Clerk Dashboard. (Optional)
      * @param  ?string  $machineSecretKey  The Machine secret key for verifying M2M tokens. (Optional)
-     * @param  ?string  $jwtKey  PEM Public String used to verify the session token in a networkless manner. (Optional)
+     * @param  ?string  $jwtKey  PEM Public String (RSA, or EC on the P-256 curve) used to verify the session token in a networkless manner. When it cannot verify the token's algorithm and a secret key is set, the JWKS is used instead. (Optional)
      * @param  ?array<string>  $audiences  A list of audiences to verify against.
      * @param  ?array<string>  $authorizedParties  An allowlist of origins to verify against.
      * @param  ?int  $clockSkewInMs  Allowed time difference (in milliseconds) between the Clerk server (which generates the token) and the clock of the user's application server when validating a token. Defaults to 5000 ms.

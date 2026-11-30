@@ -11,6 +11,7 @@ use Clerk\Backend\Helpers\Jwks\VerifyTokenOptions;
 
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 
@@ -242,6 +243,85 @@ final class VerifyTokenTest extends TestCase
 
         // Verify total number of permissions
         $this->assertCount(6, $verifiedPayload->org_permissions);
+    }
+
+    public function test_verify_token_es256_local_ec_key_ok()
+    {
+        // GIVEN an ES256 token and the P-256 PEM the Dashboard shows as the JWT public key
+        [$token, $jwtKey] = Utils::generateEs256TokenKeyPair();
+
+        // The JWS signature is raw R||S (64 bytes), not DER
+        $this->assertSame(64, strlen(JWT::urlsafeB64Decode(explode('.', $token)[2])));
+        $this->assertStringStartsWith("-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE", $jwtKey);
+
+        $payload = VerifyToken::verifyToken($token, new VerifyTokenOptions(jwtKey: $jwtKey));
+
+        $this->assertEquals('Test', $payload->name);
+    }
+
+    public function test_verify_token_es256_local_ec_key_invalid_signature()
+    {
+        [$token] = Utils::generateEs256TokenKeyPair();
+        [, $otherKey] = Utils::generateEs256TokenKeyPair();
+
+        $this->expectException(TokenVerificationException::class);
+        $this->expectExceptionMessage(TokenVerificationErrorReason::$TOKEN_INVALID_SIGNATURE->getMessage());
+        VerifyToken::verifyToken($token, new VerifyTokenOptions(jwtKey: $otherKey));
+    }
+
+    public function test_verify_token_es256_local_rsa_key_rejected_without_secret_key()
+    {
+        // GIVEN an RSA JWT key pinned and no secret key to fall back to the JWKS with
+        [$token] = Utils::generateEs256TokenKeyPair();
+        [, $rsaKey] = Utils::generateTokenKeyPair();
+
+        $this->expectException(TokenVerificationException::class);
+        $this->expectExceptionMessage(TokenVerificationErrorReason::$TOKEN_INVALID_SIGNATURE->getMessage());
+        VerifyToken::verifyToken($token, new VerifyTokenOptions(jwtKey: $rsaKey));
+    }
+
+    public function test_verify_token_rs256_local_ec_key_rejected()
+    {
+        [$token] = Utils::generateTokenKeyPair();
+        [, $ecKey] = Utils::generateEs256TokenKeyPair();
+
+        $this->expectException(TokenVerificationException::class);
+        $this->expectExceptionMessage(TokenVerificationErrorReason::$TOKEN_INVALID_SIGNATURE->getMessage());
+        VerifyToken::verifyToken($token, new VerifyTokenOptions(jwtKey: $ecKey));
+    }
+
+    public function test_verify_token_local_key_on_unsupported_curve_rejected()
+    {
+        $p384 = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'secp384r1']);
+        [$token] = Utils::generateEs256TokenKeyPair();
+
+        $this->expectException(TokenVerificationException::class);
+        $this->expectExceptionMessage(TokenVerificationErrorReason::$JWK_LOCAL_INVALID->getMessage());
+        VerifyToken::verifyToken($token, new VerifyTokenOptions(jwtKey: openssl_pkey_get_details($p384)['key']));
+    }
+
+    public static function unsupportedAlgorithmTokens(): array
+    {
+        [, $rsaKey] = Utils::generateTokenKeyPair();
+        $payload = ['name' => 'Test', 'exp' => (new \DateTimeImmutable('+1 minute'))->getTimestamp()];
+        $p384 = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'secp384r1']);
+        $unsigned = JWT::urlsafeB64Encode(json_encode(['alg' => 'none', 'typ' => 'JWT']))
+            .'.'.JWT::urlsafeB64Encode(json_encode($payload)).'.';
+
+        return [
+            'none' => [$unsigned, $rsaKey],
+            // HS256 keyed with the RSA public key PEM: the classic algorithm confusion attack
+            'HS256' => [JWT::encode($payload, $rsaKey, 'HS256'), $rsaKey],
+            'ES384' => [JWT::encode($payload, $p384, 'ES384'), $rsaKey],
+        ];
+    }
+
+    #[DataProvider('unsupportedAlgorithmTokens')]
+    public function test_verify_token_unsupported_algorithm_rejected(string $token, string $jwtKey)
+    {
+        $this->expectException(TokenVerificationException::class);
+        $this->expectExceptionMessage(TokenVerificationErrorReason::$TOKEN_INVALID->getMessage());
+        VerifyToken::verifyToken($token, new VerifyTokenOptions(jwtKey: $jwtKey));
     }
 
     /**
