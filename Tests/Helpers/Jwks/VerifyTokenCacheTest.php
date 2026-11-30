@@ -167,6 +167,164 @@ final class VerifyTokenCacheTest extends TestCase
         VerifyToken::verifyToken($this->token, new VerifyTokenOptions(jwtKey: $otherKey));
     }
 
+    public function test_verify_token_es256_remote_ec_jwk_ok()
+    {
+        // GIVEN a JWKS with the instance RSA key and an EC key with a composite kid
+        [$es256Token, , $ecJwk] = Utils::generateEs256TokenKeyPair();
+        $this->serveKeys([$this->rsaJwk(), $ecJwk]);
+        $options = new VerifyTokenOptions(secretKey: 'sk_test_first', apiUrl: $this->apiUrl);
+
+        // THEN tokens signed with either key verify from one JWKS fetch
+        $this->assertEquals('Test', VerifyToken::verifyToken($es256Token, $options)->name);
+        $this->assertEquals('Test', VerifyToken::verifyToken($this->token, $options)->name);
+        $this->assertCount(1, file($this->directory.'/requests.log'));
+    }
+
+    public function test_verify_token_remote_key_rejects_other_algorithms()
+    {
+        // GIVEN an RSA and an EC key, each paired with a token of the other key's algorithm
+        $rsaKid = $this->rsaJwk()['kid'];
+        [$es256Token, , $ecJwk] = Utils::generateEs256TokenKeyPair();
+        [$es256TokenForRsaKid] = Utils::generateEs256TokenKeyPair(keyId: $rsaKid);
+        [$rs256TokenForEcKid] = Utils::generateTokenKeyPair(keyId: $ecJwk['kid']);
+        $this->serveKeys([$this->rsaJwk(), $ecJwk]);
+        $options = new VerifyTokenOptions(secretKey: 'sk_test_first', apiUrl: $this->apiUrl);
+
+        foreach ([$es256TokenForRsaKid, $rs256TokenForEcKid] as $token) {
+            try {
+                VerifyToken::verifyToken($token, $options);
+                $this->fail('Expected the key to reject a token of another algorithm.');
+            } catch (TokenVerificationException $ex) {
+                $this->assertSame(TokenVerificationErrorReason::$TOKEN_INVALID_SIGNATURE, $ex->getReason());
+            }
+        }
+        $this->assertEquals('Test', VerifyToken::verifyToken($es256Token, $options)->name);
+    }
+
+    public function test_verify_token_remote_jwk_alg_binds_the_algorithm()
+    {
+        // GIVEN an RS384 token signed by an RSA key
+        $rsa = \phpseclib3\Crypt\RSA::createKey(2048)->withPadding(\phpseclib3\Crypt\RSA::SIGNATURE_PKCS1);
+        $details = openssl_pkey_get_details(openssl_pkey_get_public($rsa->getPublicKey()->toString('PKCS8')));
+        $kid = 'ins_rs384';
+        $token = JWT::encode(['name' => 'Test', 'exp' => time() + 60], $rsa, 'RS384', $kid);
+        $jwk = [
+            'kid' => $kid,
+            'kty' => 'RSA',
+            'use' => 'sig',
+            'n' => JWT::urlsafeB64Encode($details['rsa']['n']),
+            'e' => JWT::urlsafeB64Encode($details['rsa']['e']),
+        ];
+
+        // WHEN its JWK does not carry "alg", THEN the RSA key verifies RS384
+        $this->serveKeys([$jwk]);
+        $uncached = new VerifyTokenOptions(secretKey: 'sk_test_first', apiUrl: $this->apiUrl, skipJwksCache: true);
+        $this->assertEquals('Test', VerifyToken::verifyToken($token, $uncached)->name);
+
+        // WHEN its JWK says RS256, THEN the token is rejected
+        $this->serveKeys([['alg' => 'RS256'] + $jwk]);
+        $this->expectException(TokenVerificationException::class);
+        $this->expectExceptionMessage(TokenVerificationErrorReason::$TOKEN_INVALID_SIGNATURE->getMessage());
+        VerifyToken::verifyToken($token, $uncached);
+    }
+
+    public function test_verify_token_unknown_kid_refetches_jwks_once()
+    {
+        // GIVEN a cached JWKS holding only the RSA key
+        $options = new VerifyTokenOptions(secretKey: 'sk_test_first', apiUrl: $this->apiUrl);
+        $this->assertEquals('Test', VerifyToken::verifyToken($this->token, $options)->name);
+
+        // WHEN the instance switches to an EC key and drops the RSA key
+        [$es256Token, , $ecJwk] = Utils::generateEs256TokenKeyPair();
+        $this->serveKeys([$ecJwk]);
+
+        // THEN the unknown kid triggers one refetch, which replaces the cached JWKS
+        $this->assertEquals('Test', VerifyToken::verifyToken($es256Token, $options)->name);
+        $this->assertCount(2, file($this->directory.'/requests.log'));
+        $this->assertKeyNotFound($options);
+        $this->assertCount(3, file($this->directory.'/requests.log'));
+        $this->assertEquals('Test', VerifyToken::verifyToken($es256Token, $options)->name);
+        $this->assertCount(3, file($this->directory.'/requests.log'));
+    }
+
+    public function test_verify_token_local_key_falls_back_to_jwks_for_other_algorithms()
+    {
+        // GIVEN the RSA key pinned as the JWT key, a secret key, and a JWKS that also has an EC key
+        [$es256Token, , $ecJwk] = Utils::generateEs256TokenKeyPair();
+        $this->serveKeys([$this->rsaJwk(), $ecJwk]);
+        $options = new VerifyTokenOptions(secretKey: 'sk_test_first', jwtKey: $this->publicKey, apiUrl: $this->apiUrl);
+        (new \ReflectionProperty(VerifyToken::class, 'warnedLocalKeyFallback'))->setValue(null, false);
+        $errorLog = ini_set('error_log', $this->directory.'/errors.log');
+
+        // THEN RS256 verifies with the pinned key and ES256 against the JWKS, with one warning
+        try {
+            $this->assertEquals('Test', VerifyToken::verifyToken($this->token, $options)->name);
+            $this->assertCount(0, file($this->directory.'/requests.log'));
+            $this->assertEquals('Test', VerifyToken::verifyToken($es256Token, $options)->name);
+            $this->assertEquals('Test', VerifyToken::verifyToken($es256Token, $options)->name);
+        } finally {
+            ini_set('error_log', $errorLog);
+        }
+        $this->assertCount(1, file($this->directory.'/requests.log'));
+        $this->assertCount(1, file($this->directory.'/errors.log'));
+
+        // AND a pinned key that permits the algorithm but does not match never falls back
+        [, $otherKey] = Utils::generateTokenKeyPair();
+        $mismatched = new VerifyTokenOptions(secretKey: 'sk_test_first', jwtKey: $otherKey, apiUrl: $this->apiUrl, skipJwksCache: true);
+        try {
+            VerifyToken::verifyToken($this->token, $mismatched);
+            $this->fail('Expected the pinned key to reject the token.');
+        } catch (TokenVerificationException $ex) {
+            $this->assertSame(TokenVerificationErrorReason::$TOKEN_INVALID_SIGNATURE, $ex->getReason());
+        }
+        $this->assertCount(1, file($this->directory.'/requests.log'));
+    }
+
+    public function test_verify_token_local_key_fallback_jwks_unavailable_fails_to_load()
+    {
+        // GIVEN the RSA key pinned, a secret key and an ES256 token, so verification needs the JWKS
+        [$es256Token, , $ecJwk] = Utils::generateEs256TokenKeyPair();
+        $this->serveKeys([$this->rsaJwk(), $ecJwk]);
+        $errorLog = ini_set('error_log', $this->directory.'/errors.log');
+
+        // WHEN the Backend API answers 503, or nothing listens at its address
+        $fixture = json_decode(file_get_contents($this->directory.'/response.json'), true, flags: JSON_THROW_ON_ERROR);
+        file_put_contents($this->directory.'/response.json', json_encode(['status' => 503] + $fixture, JSON_THROW_ON_ERROR));
+        $socket = stream_socket_server('tcp://127.0.0.1:0');
+        $unreachable = 'http://'.stream_socket_get_name($socket, false);
+        fclose($socket);
+
+        // THEN verification fails with a TokenVerificationException rather than a Guzzle exception
+        try {
+            foreach ([$this->apiUrl, $unreachable] as $apiUrl) {
+                $options = new VerifyTokenOptions(secretKey: 'sk_test_first', jwtKey: $this->publicKey, apiUrl: $apiUrl);
+                try {
+                    VerifyToken::verifyToken($es256Token, $options);
+                    $this->fail("Expected the JWKS at {$apiUrl} to fail to load.");
+                } catch (TokenVerificationException $ex) {
+                    $this->assertSame(TokenVerificationErrorReason::$JWK_FAILED_TO_LOAD, $ex->getReason());
+                }
+            }
+        } finally {
+            ini_set('error_log', $errorLog);
+        }
+        $this->assertCount(1, file($this->directory.'/requests.log'));
+    }
+
+    /** @return array<string, string> */
+    private function rsaJwk(): array
+    {
+        return json_decode(file_get_contents($this->directory.'/response.json'), true, flags: JSON_THROW_ON_ERROR)['key'];
+    }
+
+    /** @param list<array<string, string>> $keys */
+    private function serveKeys(array $keys): void
+    {
+        $fixture = json_decode(file_get_contents($this->directory.'/response.json'), true, flags: JSON_THROW_ON_ERROR);
+        $fixture['keys'] = $keys;
+        file_put_contents($this->directory.'/response.json', json_encode($fixture, JSON_THROW_ON_ERROR));
+    }
+
     private function assertKeyNotFound(VerifyTokenOptions $options): void
     {
         try {

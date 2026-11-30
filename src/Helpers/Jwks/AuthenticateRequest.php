@@ -57,7 +57,9 @@ class AuthenticateRequest
         } else {
             // Session tokens can use either JWT key or secret key
             if ($options->getJwtKey() !== null) {
+                // The secret key is only used when the JWT key cannot verify the token's algorithm.
                 $verifyTokenOptions = new VerifyTokenOptions(
+                    secretKey: $options->getSecretKey(),
                     jwtKey: $options->getJwtKey(),
                     audiences: $options->getAudiences(),
                     authorizedParties: $options->getAuthorizedParties(),

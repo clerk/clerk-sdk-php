@@ -98,6 +98,42 @@ class Utils
         return [$jwt, $publicKeyPem];
     }
 
+    /**
+     * Generates an ES256 session token, the PEM of its P-256 public key, and the key's JWK as the
+     * JWKS serves it.
+     *
+     * @return array{0: string, 1: string, 2: array<string, string>}
+     */
+    public static function generateEs256TokenKeyPair(?string $keyId = null): array
+    {
+        // A fresh composite kid per key, so keys never collide in VerifyToken's static JWKS cache
+        $keyId ??= 'ins_test:ik_'.bin2hex(random_bytes(8));
+        $privateKey = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+        $details = openssl_pkey_get_details($privateKey);
+
+        $payload = [
+            'iss' => 'https://test.com',
+            'iat' => (new DateTimeImmutable('-1 minute'))->getTimestamp(),
+            'nbf' => (new DateTimeImmutable())->getTimestamp(),
+            'exp' => (new DateTimeImmutable('+1 minute'))->getTimestamp(),
+            'name' => 'Test',
+        ];
+        $jwt = JWT::encode($payload, $privateKey, 'ES256', $keyId);
+
+        // JWK coordinates are fixed-length; OpenSSL drops leading zero bytes.
+        $jwk = [
+            'kty' => 'EC',
+            'kid' => $keyId,
+            'alg' => 'ES256',
+            'use' => 'sig',
+            'crv' => 'P-256',
+            'x' => JWT::urlsafeB64Encode(str_pad($details['ec']['x'], 32, "\0", STR_PAD_LEFT)),
+            'y' => JWT::urlsafeB64Encode(str_pad($details['ec']['y'], 32, "\0", STR_PAD_LEFT)),
+        ];
+
+        return [$jwt, $details['key'], $jwk];
+    }
+
     public static function assertPayload(TestCase $test, $sessionToken, VerifyTokenOptions $options): void
     {
         $expired = false;
