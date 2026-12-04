@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 
 class HooksTest extends TestCase
 {
-    private $apiVersion = '2024-10-01';
+    private $apiVersion = '2025-11-10';
 
     public function test_get_jwks_with_api_version_header(): void
     {

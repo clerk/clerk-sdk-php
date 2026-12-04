@@ -23,7 +23,7 @@ final class ClerkBeforeRequestHooksTest extends TestCase
             ->method('withHeader')
             ->with(
                 $this->equalTo('Clerk-API-Version'),
-                $this->equalTo('2024-10-01')
+                $this->equalTo('2025-11-10')
             )
             ->willReturnSelf();
 
