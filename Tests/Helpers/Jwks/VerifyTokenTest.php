@@ -11,6 +11,7 @@ use Clerk\Backend\Helpers\Jwks\VerifyTokenOptions;
 
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 
@@ -172,6 +173,19 @@ final class VerifyTokenTest extends TestCase
         VerifyToken::verifyToken($this->fixture->testToken, $vtOptions);
     }
 
+    // Instances sign with 2048-bit RSA keys today and are moving to 3072-bit
+    // keys, so a pinned key of either size must verify.
+    #[TestWith([2048])]
+    #[TestWith([3072])]
+    public function test_verify_token_local_key_of_each_rsa_key_size(int $keySize)
+    {
+        [$token, $jwtKey] = Utils::generateTokenKeyPair(keySize: $keySize);
+
+        $payload = VerifyToken::verifyToken($token, new VerifyTokenOptions(jwtKey: $jwtKey));
+
+        $this->assertEquals('Test', $payload->name);
+    }
+
     public function test_verify_token_organization_claims()
     {
         // Test organization claims with multiple roles and permissions
@@ -202,7 +216,7 @@ final class VerifyTokenTest extends TestCase
         ];
 
         // Create RSA key pair
-        $rsa = \phpseclib3\Crypt\RSA::createKey(2048);
+        $rsa = \phpseclib3\Crypt\RSA::createKey(3072);
         $privateKey = $rsa->withPadding(\phpseclib3\Crypt\RSA::SIGNATURE_PKCS1);
         $publicKey = $privateKey->getPublicKey();
 

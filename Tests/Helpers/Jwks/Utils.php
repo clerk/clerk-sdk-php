@@ -66,9 +66,10 @@ class Utils
         ?DateTimeImmutable $notBefore = null,
         ?DateTimeImmutable $expires = null,
         ?string $audience = null,
-        ?string $authorizedParty = null
+        ?string $authorizedParty = null,
+        int $keySize = 3072
     ): array {
-        $rsa = RSA::createKey(2048);
+        $rsa = RSA::createKey($keySize);
         $privateKey = $rsa->withPadding(RSA::SIGNATURE_PKCS1);
         $publicKey = $privateKey->getPublicKey();
 
