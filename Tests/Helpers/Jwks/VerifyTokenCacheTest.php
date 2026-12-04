@@ -9,6 +9,7 @@ use Clerk\Backend\Helpers\Jwks\TokenVerificationException;
 use Clerk\Backend\Helpers\Jwks\VerifyToken;
 use Clerk\Backend\Helpers\Jwks\VerifyTokenOptions;
 use Firebase\JWT\JWT;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class VerifyTokenCacheTest extends TestCase
@@ -115,6 +116,24 @@ final class VerifyTokenCacheTest extends TestCase
         $equivalent = new VerifyTokenOptions(secretKey: 'sk_test_second', machineSecretKey: 'msk_test_first', apiUrl: $this->apiUrl);
         $this->assertEquals('Test', VerifyToken::verifyToken($this->token, $equivalent)->name);
         $this->assertCount(4, file($this->directory.'/requests.log'));
+    }
+
+    // Instances sign with 2048-bit RSA keys today and are moving to 3072-bit
+    // keys, so a key of either size fetched from the JWKS must verify.
+    #[TestWith([2048])]
+    #[TestWith([3072])]
+    public function test_verify_token_remote_key_of_each_rsa_key_size(int $keySize)
+    {
+        $fixture = json_decode(file_get_contents($this->directory.'/response.json'), true, flags: JSON_THROW_ON_ERROR);
+        [$token, $publicKey] = Utils::generateTokenKeyPair(keyId: $fixture['key']['kid'], keySize: $keySize);
+        $details = openssl_pkey_get_details(openssl_pkey_get_public($publicKey));
+        $fixture['key']['n'] = JWT::urlsafeB64Encode($details['rsa']['n']);
+        $fixture['key']['e'] = JWT::urlsafeB64Encode($details['rsa']['e']);
+        file_put_contents($this->directory.'/response.json', json_encode($fixture, JSON_THROW_ON_ERROR));
+
+        $options = new VerifyTokenOptions(secretKey: 'sk_test_first', apiUrl: $this->apiUrl, skipJwksCache: true);
+        $this->assertEquals('Test', VerifyToken::verifyToken($token, $options)->name);
+        $this->assertCount(1, file($this->directory.'/requests.log'));
     }
 
     public function test_verify_token_reuses_cached_remote_keys()
