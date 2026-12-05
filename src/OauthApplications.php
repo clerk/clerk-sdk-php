@@ -53,6 +53,16 @@ class OauthApplications
      * The callback URL must be a valid URL.
      * All URL schemes are allowed such as `http://`, `https://`, `myapp://`, etc...
      *
+     * To pre-register a client identified by a Client ID Metadata Document (CIMD), set
+     * `client_id_metadata_document_url` instead. This requires the new OAuth provider. Only `name` and `scopes` may
+     * change it: the metadata document defines the redirect URIs, and Clerk makes the client public with the consent
+     * screen and PKCE, without device authorization or token exchange. A request that asks for anything else, such as
+     * redirect URIs or `consent_screen_enabled: false`, is rejected. When the instance
+     * already has an implicitly provisioned client for the URL, that client becomes pre-registered and keeps its
+     * stored metadata, and its existing scopes unless `scopes` is non-empty. For a new client, the metadata document is fetched before the response is returned. If the
+     * fetch fails, the client is still registered and `client_id_metadata_document_details.metadata_status` is
+     * `error`. CIMD clients are public and never have a client secret.
+     *
      * @param  ?\Clerk\Backend\Models\Operations\CreateOAuthApplicationRequestBody  $request
      * @return \Clerk\Backend\Models\Operations\CreateOAuthApplicationResponse
      * @throws \Clerk\Backend\Models\Errors\SDKException
@@ -154,6 +164,10 @@ class OauthApplications
      *
      * Deletes the given OAuth application.
      * This is not reversible.
+     *
+     * Deleting a client identified by a Client ID Metadata Document removes it from the instance's pre-registered
+     * clients and revokes its tokens. Unless the instance only allows pre-registered clients, the client's next
+     * OAuth flow provisions it again as an implicitly allowed client.
      *
      * @param  string  $oauthApplicationId
      * @return \Clerk\Backend\Models\Operations\DeleteOAuthApplicationResponse
@@ -358,14 +372,11 @@ class OauthApplications
      * The OAuth applications are ordered by descending creation date.
      * Most recent OAuth applications will be returned first.
      *
-     * @param  ?int  $limit
-     * @param  ?int  $offset
-     * @param  ?string  $orderBy
-     * @param  ?string  $nameQuery
+     * @param  ?\Clerk\Backend\Models\Operations\ListOAuthApplicationsRequest  $request
      * @return \Clerk\Backend\Models\Operations\ListOAuthApplicationsResponse
      * @throws \Clerk\Backend\Models\Errors\SDKException
      */
-    public function list(?int $limit = null, ?int $offset = null, ?string $orderBy = null, ?string $nameQuery = null, ?Options $options = null): Operations\ListOAuthApplicationsResponse
+    public function list(?Operations\ListOAuthApplicationsRequest $request = null, ?Options $options = null): Operations\ListOAuthApplicationsResponse
     {
         $retryConfig = null;
         if ($options) {
@@ -391,12 +402,6 @@ class OauthApplications
                 '5XX',
             ];
         }
-        $request = new Operations\ListOAuthApplicationsRequest(
-            limit: $limit,
-            offset: $offset,
-            orderBy: $orderBy,
-            nameQuery: $nameQuery,
-        );
         $baseUrl = $this->sdkConfiguration->getTemplatedServerUrl();
         $url = Utils\Utils::generateUrl($baseUrl, '/oauth_applications');
         $urlOverride = null;
@@ -567,6 +572,7 @@ class OauthApplications
      *
      * Rotates the OAuth application's client secret.
      * When the client secret is rotated, make sure to update it in authorized OAuth clients.
+     * Clients identified by a Client ID Metadata Document are public and have no client secret to rotate.
      *
      * @param  string  $oauthApplicationId
      * @return \Clerk\Backend\Models\Operations\RotateOAuthApplicationSecretResponse
@@ -643,7 +649,7 @@ class OauthApplications
             } else {
                 throw new \Clerk\Backend\Models\Errors\SDKException('Unknown content type received', $statusCode, $httpResponse->getBody()->getContents(), $httpResponse);
             }
-        } elseif (Utils\Utils::matchStatusCodes($statusCode, ['403', '404'])) {
+        } elseif (Utils\Utils::matchStatusCodes($statusCode, ['403', '404', '422'])) {
             if (Utils\Utils::matchContentType($contentType, 'application/json')) {
                 $httpResponse = $this->sdkConfiguration->hooks->afterSuccess(new Hooks\AfterSuccessContext($hookContext), $httpResponse);
 
@@ -666,7 +672,12 @@ class OauthApplications
     /**
      * Update an OAuth application
      *
-     * Updates an existing OAuth application
+     * Updates an existing OAuth application.
+     *
+     * For a client identified by a Client ID Metadata Document (`client_id_metadata_document` is true), only
+     * `name` and `scopes` can be updated. Its metadata document and Clerk define the other values, and a request
+     * that would change one of them is rejected. An empty `scopes`
+     * value resets the client to the instance's default scopes.
      *
      * @param  \Clerk\Backend\Models\Operations\UpdateOAuthApplicationRequestBody  $requestBody
      * @param  string  $oauthApplicationId
@@ -777,6 +788,8 @@ class OauthApplications
      * This endpoint uses the `multipart/form-data` request content type and accepts a file of image type.
      * The file size cannot exceed 10MB.
      * Only the following file content types are supported: `image/jpeg`, `image/png`, `image/gif`, `image/webp`.
+     * Clients identified by a Client ID Metadata Document don't support custom logos. Their `client_image_url` is
+     * the logo Clerk imports from the metadata document's `logo_uri`.
      *
      * @param  string  $oauthApplicationId
      * @param  ?\Clerk\Backend\Models\Operations\UploadOAuthApplicationLogoRequestBody  $requestBody
@@ -859,7 +872,7 @@ class OauthApplications
             } else {
                 throw new \Clerk\Backend\Models\Errors\SDKException('Unknown content type received', $statusCode, $httpResponse->getBody()->getContents(), $httpResponse);
             }
-        } elseif (Utils\Utils::matchStatusCodes($statusCode, ['400', '403', '404', '413'])) {
+        } elseif (Utils\Utils::matchStatusCodes($statusCode, ['400', '403', '404', '413', '422'])) {
             if (Utils\Utils::matchContentType($contentType, 'application/json')) {
                 $httpResponse = $this->sdkConfiguration->hooks->afterSuccess(new Hooks\AfterSuccessContext($hookContext), $httpResponse);
 

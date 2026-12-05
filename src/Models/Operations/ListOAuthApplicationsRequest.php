@@ -16,6 +16,7 @@ class ListOAuthApplicationsRequest
      *
      * Also returns the OAuth application whose `client_id` is exactly the given query, which is useful for
      * resolving a `client_id` to the OAuth application `id` required by the read, update and delete endpoints.
+     * To look up a client by its Client ID Metadata Document URL, also set `client_id_metadata_document=true`.
      *
      * @var ?string $nameQuery
      */
@@ -58,17 +59,30 @@ class ListOAuthApplicationsRequest
     public ?string $orderBy = null;
 
     /**
+     * Set to `true` to list only the clients identified by a Client ID Metadata Document (CIMD), both
+     *
+     * pre-registered and implicitly provisioned. When omitted or `false`, only regular OAuth applications are
+     * returned.
+     *
+     * @var ?bool $clientIdMetadataDocument
+     */
+    #[SpeakeasyMetadata('queryParam:style=form,explode=true,name=client_id_metadata_document')]
+    public ?bool $clientIdMetadataDocument = null;
+
+    /**
      * @param  ?int  $limit
      * @param  ?int  $offset
      * @param  ?string  $orderBy
      * @param  ?string  $nameQuery
+     * @param  ?bool  $clientIdMetadataDocument
      * @phpstan-pure
      */
-    public function __construct(?string $nameQuery = null, ?int $limit = 10, ?int $offset = 0, ?string $orderBy = '+created_at')
+    public function __construct(?string $nameQuery = null, ?int $limit = 10, ?int $offset = 0, ?string $orderBy = '+created_at', ?bool $clientIdMetadataDocument = false)
     {
         $this->nameQuery = $nameQuery;
         $this->limit = $limit;
         $this->offset = $offset;
         $this->orderBy = $orderBy;
+        $this->clientIdMetadataDocument = $clientIdMetadataDocument;
     }
 }
