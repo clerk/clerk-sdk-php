@@ -55,6 +55,16 @@ class OAuthApplication
     public bool $dynamicallyRegistered;
 
     /**
+     * True when `client_id` is the HTTPS URL of the client's Client ID Metadata Document (CIMD) rather than an identifier Clerk generated. The metadata document defines the client's redirect URIs. Clerk always makes these clients public, with PKCE and the consent screen required.
+     *
+     *
+     *
+     * @var bool $clientIdMetadataDocument
+     */
+    #[\Speakeasy\Serializer\Annotation\SerializedName('client_id_metadata_document')]
+    public bool $clientIdMetadataDocument;
+
+    /**
      *
      * @var bool $consentScreenEnabled
      */
@@ -183,11 +193,22 @@ class OAuthApplication
     public ?string $clientUri;
 
     /**
+     * The URL of the application's logo. For a client identified by a Client ID Metadata Document, this is the copy of the document's `logo_uri` that Clerk imports and hosts. Clerk starts the import when the client is registered or first starts an OAuth flow, and this is null until the import finishes.
+     *
+     *
      *
      * @var ?string $clientImageUrl
      */
     #[\Speakeasy\Serializer\Annotation\SerializedName('client_image_url')]
     public ?string $clientImageUrl;
+
+    /**
+     *
+     * @var ?\Clerk\Backend\Models\Components\ClientIdMetadataDocumentDetails $clientIdMetadataDocumentDetails
+     */
+    #[\Speakeasy\Serializer\Annotation\SerializedName('client_id_metadata_document_details')]
+    #[\Speakeasy\Serializer\Annotation\Type('\Clerk\Backend\Models\Components\ClientIdMetadataDocumentDetails|null')]
+    public ?ClientIdMetadataDocumentDetails $clientIdMetadataDocumentDetails;
 
     /**
      * The active application audience URI, whose registry identity is permanently reserved to this application.
@@ -204,6 +225,7 @@ class OAuthApplication
      * @param  string  $name
      * @param  string  $clientId
      * @param  bool  $dynamicallyRegistered
+     * @param  bool  $clientIdMetadataDocument
      * @param  bool  $consentScreenEnabled
      * @param  bool  $pkceRequired
      * @param  bool  $tokenExchangeEnabled
@@ -221,10 +243,11 @@ class OAuthApplication
      * @param  int  $updatedAt
      * @param  ?string  $clientUri
      * @param  ?string  $clientImageUrl
+     * @param  ?\Clerk\Backend\Models\Components\ClientIdMetadataDocumentDetails  $clientIdMetadataDocumentDetails
      * @param  ?string  $audienceUri
      * @phpstan-pure
      */
-    public function __construct(OAuthApplicationObject $object, string $id, string $instanceId, string $name, string $clientId, bool $dynamicallyRegistered, bool $consentScreenEnabled, bool $pkceRequired, bool $tokenExchangeEnabled, bool $deviceAuthorizationGrantEnabled, bool $public, string $scopes, array $redirectUris, string $callbackUrl, string $authorizeUrl, string $tokenFetchUrl, string $userInfoUrl, string $discoveryUrl, string $tokenIntrospectionUrl, int $createdAt, int $updatedAt, ?string $clientUri = null, ?string $clientImageUrl = null, ?string $audienceUri = null)
+    public function __construct(OAuthApplicationObject $object, string $id, string $instanceId, string $name, string $clientId, bool $dynamicallyRegistered, bool $clientIdMetadataDocument, bool $consentScreenEnabled, bool $pkceRequired, bool $tokenExchangeEnabled, bool $deviceAuthorizationGrantEnabled, bool $public, string $scopes, array $redirectUris, string $callbackUrl, string $authorizeUrl, string $tokenFetchUrl, string $userInfoUrl, string $discoveryUrl, string $tokenIntrospectionUrl, int $createdAt, int $updatedAt, ?string $clientUri = null, ?string $clientImageUrl = null, ?ClientIdMetadataDocumentDetails $clientIdMetadataDocumentDetails = null, ?string $audienceUri = null)
     {
         $this->object = $object;
         $this->id = $id;
@@ -232,6 +255,7 @@ class OAuthApplication
         $this->name = $name;
         $this->clientId = $clientId;
         $this->dynamicallyRegistered = $dynamicallyRegistered;
+        $this->clientIdMetadataDocument = $clientIdMetadataDocument;
         $this->consentScreenEnabled = $consentScreenEnabled;
         $this->pkceRequired = $pkceRequired;
         $this->tokenExchangeEnabled = $tokenExchangeEnabled;
@@ -249,6 +273,7 @@ class OAuthApplication
         $this->updatedAt = $updatedAt;
         $this->clientUri = $clientUri;
         $this->clientImageUrl = $clientImageUrl;
+        $this->clientIdMetadataDocumentDetails = $clientIdMetadataDocumentDetails;
         $this->audienceUri = $audienceUri;
     }
 }

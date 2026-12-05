@@ -362,6 +362,15 @@ class CreateUserRequestBody
     public ?bool $bypassClientTrust = null;
 
     /**
+     * When set to `true`, the user can sign in with a password on an instance with the Native API on, even when password sign-in is off, and skips Device Trust checks. Use it for the account you give App Store and Google Play reviewers. Turning it on requires the Native API, a password, and an instance that does not require multi-factor authentication.
+     *
+     * @var ?bool $appReviewAccount
+     */
+    #[\Speakeasy\Serializer\Annotation\SerializedName('app_review_account')]
+    #[\Speakeasy\Serializer\Annotation\SkipWhenNull]
+    public ?bool $appReviewAccount = null;
+
+    /**
      * When set to `true`, the user is created already banned and cannot sign in.
      *
      * Requires the same plan support as the ban user endpoint.
@@ -414,11 +423,12 @@ class CreateUserRequestBody
      * @param  ?int  $createOrganizationsLimit
      * @param  ?string  $createdAt
      * @param  ?bool  $bypassClientTrust
+     * @param  ?bool  $appReviewAccount
      * @param  ?bool  $banned
      * @param  ?bool  $locked
      * @phpstan-pure
      */
-    public function __construct(?array $emailAddress = null, ?array $emailAddressIdentificationStatus = null, ?array $phoneNumber = null, ?array $phoneNumberIdentificationStatus = null, ?array $web3Wallet = null, ?string $passwordHasher = null, ?array $backupCodes = null, ?array $publicMetadata = null, ?array $privateMetadata = null, ?array $unsafeMetadata = null, ?string $externalId = null, ?string $firstName = null, ?string $lastName = null, ?string $locale = null, ?string $timezone = null, ?string $username = null, ?string $password = null, ?string $passwordDigest = null, ?bool $skipPasswordChecks = null, ?bool $skipPasswordRequirement = null, ?bool $skipRestrictionChecks = null, ?string $totpSecret = null, ?bool $deleteSelfEnabled = null, ?string $legalAcceptedAt = null, ?bool $skipLegalChecks = null, ?bool $skipUserRequirement = null, ?bool $createOrganizationEnabled = null, ?int $createOrganizationsLimit = null, ?string $createdAt = null, ?bool $bypassClientTrust = null, ?bool $banned = null, ?bool $locked = null)
+    public function __construct(?array $emailAddress = null, ?array $emailAddressIdentificationStatus = null, ?array $phoneNumber = null, ?array $phoneNumberIdentificationStatus = null, ?array $web3Wallet = null, ?string $passwordHasher = null, ?array $backupCodes = null, ?array $publicMetadata = null, ?array $privateMetadata = null, ?array $unsafeMetadata = null, ?string $externalId = null, ?string $firstName = null, ?string $lastName = null, ?string $locale = null, ?string $timezone = null, ?string $username = null, ?string $password = null, ?string $passwordDigest = null, ?bool $skipPasswordChecks = null, ?bool $skipPasswordRequirement = null, ?bool $skipRestrictionChecks = null, ?string $totpSecret = null, ?bool $deleteSelfEnabled = null, ?string $legalAcceptedAt = null, ?bool $skipLegalChecks = null, ?bool $skipUserRequirement = null, ?bool $createOrganizationEnabled = null, ?int $createOrganizationsLimit = null, ?string $createdAt = null, ?bool $bypassClientTrust = null, ?bool $appReviewAccount = null, ?bool $banned = null, ?bool $locked = null)
     {
         $this->emailAddress = $emailAddress;
         $this->emailAddressIdentificationStatus = $emailAddressIdentificationStatus;
@@ -450,6 +460,7 @@ class CreateUserRequestBody
         $this->createOrganizationsLimit = $createOrganizationsLimit;
         $this->createdAt = $createdAt;
         $this->bypassClientTrust = $bypassClientTrust;
+        $this->appReviewAccount = $appReviewAccount;
         $this->banned = $banned;
         $this->locked = $locked;
     }
