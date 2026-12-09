@@ -67,7 +67,8 @@ class Utils
         ?DateTimeImmutable $expires = null,
         ?string $audience = null,
         ?string $authorizedParty = null,
-        int $keySize = 3072
+        int $keySize = 3072,
+        ?string $category = TokenTypes::SESSION_TOKEN_CATEGORY
     ): array {
         $rsa = RSA::createKey($keySize);
         $privateKey = $rsa->withPadding(RSA::SIGNATURE_PKCS1);
@@ -93,7 +94,8 @@ class Utils
             $payload['azp'] = $authorizedParty;
         }
 
-        $jwt = JWT::encode($payload, $privateKey, 'RS256', $keyId ?? $defaultKeyId);
+        $head = $category !== null ? ['cat' => $category] : null;
+        $jwt = JWT::encode($payload, $privateKey, 'RS256', $keyId ?? $defaultKeyId, $head);
         $publicKeyPem = $publicKey->toString('PKCS8');
 
         return [$jwt, $publicKeyPem];

@@ -37,6 +37,11 @@ class VerifyToken
             return self::verifyMachineToken($token, $options);
         }
 
+        $category = TokenTypes::getJwtCategory($token);
+        if ($category !== TokenTypes::SESSION_TOKEN_CATEGORY && $category !== TokenTypes::JWT_TEMPLATE_CATEGORY) {
+            throw new TokenVerificationException(TokenVerificationErrorReason::$TOKEN_INVALID_CATEGORY);
+        }
+
         $publicKey = $options->getJwtKey() !== null
             ? self::getLocalJwtKey($options->getJwtKey())
             : self::getRemoteJwtKey($token, $options);

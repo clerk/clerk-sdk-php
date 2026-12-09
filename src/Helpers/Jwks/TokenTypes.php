@@ -2,6 +2,10 @@
 
 namespace Clerk\Backend\Helpers\Jwks;
 
+use Exception;
+use Firebase\JWT\JWT;
+use stdClass;
+
 /**
  * Helper class to identify and work with different token types.
  */
@@ -12,6 +16,9 @@ class TokenTypes
     public const OAUTH_TOKEN = 'oauth_token';
     public const API_KEY = 'api_key';
     public const UNKNOWN = 'unknown';
+
+    public const SESSION_TOKEN_CATEGORY = 'cl_B7d4PD111AAA';
+    public const JWT_TEMPLATE_CATEGORY = 'cl_B7d4PD222AAA';
 
     /**
      * Get the token type based on the token prefix.
@@ -109,5 +116,20 @@ class TokenTypes
             self::API_KEY => 'api_key',
             default => $type
         };
+    }
+
+    public static function getJwtCategory(string $token): ?string
+    {
+        try {
+            $header = JWT::jsonDecode(JWT::urlsafeB64Decode(explode('.', $token)[0]));
+        } catch (Exception $ex) {
+            throw new TokenVerificationException(TokenVerificationErrorReason::$TOKEN_INVALID, $ex);
+        }
+
+        if (! $header instanceof stdClass) {
+            throw new TokenVerificationException(TokenVerificationErrorReason::$TOKEN_INVALID);
+        }
+
+        return isset($header->cat) && is_string($header->cat) ? $header->cat : null;
     }
 }
