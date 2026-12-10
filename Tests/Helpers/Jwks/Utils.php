@@ -68,7 +68,7 @@ class Utils
         ?string $audience = null,
         ?string $authorizedParty = null,
         int $keySize = 3072,
-        ?string $category = TokenTypes::SESSION_TOKEN_CATEGORY
+        ?string $category = 'cl_B7d4PD111AAA'
     ): array {
         $rsa = RSA::createKey($keySize);
         $privateKey = $rsa->withPadding(RSA::SIGNATURE_PKCS1);
@@ -83,6 +83,7 @@ class Utils
 
         $payload = [
             'iss' => 'https://test.com',
+            'sub' => 'user_123',
             'aud' => $audience,
             'iat' => $issuedAt ? $issuedAt->getTimestamp() : $defaultIssuedAt,
             'nbf' => $notBefore ? $notBefore->getTimestamp() : $defaultNotBefore,

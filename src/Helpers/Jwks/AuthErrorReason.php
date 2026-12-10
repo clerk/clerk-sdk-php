@@ -10,6 +10,7 @@ class AuthErrorReason
     public static ErrorReason $SESSION_TOKEN_MISSING;
     public static ErrorReason $SECRET_KEY_MISSING;
     public static ErrorReason $TOKEN_TYPE_NOT_SUPPORTED;
+    public static ErrorReason $TOKEN_TYPE_MISMATCH;
 
     public static function init(): void
     {
@@ -24,6 +25,10 @@ class AuthErrorReason
         self::$TOKEN_TYPE_NOT_SUPPORTED = new ErrorReason(
             'token-type-not-supported',
             'The provided token type is not supported. Expected one of: session_token, m2m_token, oauth_token, or api_key.'
+        );
+        self::$TOKEN_TYPE_MISMATCH = new ErrorReason(
+            'token-type-mismatch',
+            'Only session tokens are accepted here. Verify JWT template tokens with VerifyToken::verifyToken instead.'
         );
     }
 }

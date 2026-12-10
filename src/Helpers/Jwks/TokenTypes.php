@@ -118,10 +118,20 @@ class TokenTypes
         };
     }
 
+    /**
+     * @internal
+     *
+     * @throws TokenVerificationException If the token is not a well-formed JWT.
+     */
     public static function getJwtCategory(string $token): ?string
     {
+        $segments = explode('.', $token);
+        if (count($segments) !== 3) {
+            throw new TokenVerificationException(TokenVerificationErrorReason::$TOKEN_INVALID);
+        }
+
         try {
-            $header = JWT::jsonDecode(JWT::urlsafeB64Decode(explode('.', $token)[0]));
+            $header = JWT::jsonDecode(JWT::urlsafeB64Decode($segments[0]));
         } catch (Exception $ex) {
             throw new TokenVerificationException(TokenVerificationErrorReason::$TOKEN_INVALID, $ex);
         }

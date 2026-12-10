@@ -79,7 +79,7 @@ class AuthenticateRequest
 
         try {
             if (! TokenTypes::isMachineToken($sessionToken) && TokenTypes::getJwtCategory($sessionToken) !== TokenTypes::SESSION_TOKEN_CATEGORY) {
-                return RequestState::signedOut(TokenVerificationErrorReason::$TOKEN_INVALID_CATEGORY);
+                return RequestState::signedOut(AuthErrorReason::$TOKEN_TYPE_MISMATCH);
             }
 
             $claims = VerifyToken::verifyToken($sessionToken, $verifyTokenOptions);

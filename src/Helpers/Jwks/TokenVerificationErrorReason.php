@@ -19,7 +19,6 @@ class TokenVerificationErrorReason
     public static ErrorReason $TOKEN_IAT_IN_THE_FUTURE;
     public static ErrorReason $TOKEN_NOT_ACTIVE_YET;
     public static ErrorReason $TOKEN_INVALID_SIGNATURE;
-    public static ErrorReason $TOKEN_INVALID_CATEGORY;
     public static ErrorReason $SECRET_KEY_MISSING;
 
     public static function init(): void
@@ -71,10 +70,6 @@ class TokenVerificationErrorReason
         self::$TOKEN_INVALID_SIGNATURE = new ErrorReason(
             'token-invalid-signature',
             'Token signature is invalid and could not be verified.'
-        );
-        self::$TOKEN_INVALID_CATEGORY = new ErrorReason(
-            'token-invalid-category',
-            'Token category header (cat) is missing or not accepted for this token type.'
         );
         self::$SECRET_KEY_MISSING = new ErrorReason(
             'secret-key-missing',

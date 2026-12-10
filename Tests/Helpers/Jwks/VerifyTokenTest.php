@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Clerk\Backend\Tests\Helpers\Jwks;
 
-use Clerk\Backend\Helpers\Jwks\TokenTypes;
 use Clerk\Backend\Helpers\Jwks\TokenVerificationErrorReason;
 use Clerk\Backend\Helpers\Jwks\TokenVerificationException;
 use Clerk\Backend\Helpers\Jwks\VerifyToken;
@@ -200,6 +199,7 @@ final class VerifyTokenTest extends TestCase
 
         $payload = [
             'iss' => 'https://test.com',
+            'sub' => 'user_123',
             'aud' => $this->fixture->requestUrl,
             'iat' => (new \DateTimeImmutable('-1 minute'))->getTimestamp(),
             'nbf' => (new \DateTimeImmutable())->getTimestamp(),
@@ -222,7 +222,7 @@ final class VerifyTokenTest extends TestCase
         $publicKey = $privateKey->getPublicKey();
 
         // Sign the token with our custom payload
-        $token = JWT::encode($payload, $privateKey, 'RS256', 'ins_abcdefghijklmnopqrstuvwxyz0', ['cat' => TokenTypes::SESSION_TOKEN_CATEGORY]);
+        $token = JWT::encode($payload, $privateKey, 'RS256', 'ins_abcdefghijklmnopqrstuvwxyz0', ['cat' => 'cl_B7d4PD111AAA']);
 
         $vtOptions = new VerifyTokenOptions(
             jwtKey: $publicKey->toString('PKCS8')
