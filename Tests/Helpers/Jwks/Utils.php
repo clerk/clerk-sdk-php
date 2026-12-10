@@ -67,7 +67,8 @@ class Utils
         ?DateTimeImmutable $expires = null,
         ?string $audience = null,
         ?string $authorizedParty = null,
-        int $keySize = 3072
+        int $keySize = 3072,
+        ?string $category = 'cl_B7d4PD111AAA'
     ): array {
         $rsa = RSA::createKey($keySize);
         $privateKey = $rsa->withPadding(RSA::SIGNATURE_PKCS1);
@@ -82,6 +83,7 @@ class Utils
 
         $payload = [
             'iss' => 'https://test.com',
+            'sub' => 'user_123',
             'aud' => $audience,
             'iat' => $issuedAt ? $issuedAt->getTimestamp() : $defaultIssuedAt,
             'nbf' => $notBefore ? $notBefore->getTimestamp() : $defaultNotBefore,
@@ -93,7 +95,8 @@ class Utils
             $payload['azp'] = $authorizedParty;
         }
 
-        $jwt = JWT::encode($payload, $privateKey, 'RS256', $keyId ?? $defaultKeyId);
+        $head = $category !== null ? ['cat' => $category] : null;
+        $jwt = JWT::encode($payload, $privateKey, 'RS256', $keyId ?? $defaultKeyId, $head);
         $publicKeyPem = $publicKey->toString('PKCS8');
 
         return [$jwt, $publicKeyPem];

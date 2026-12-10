@@ -37,6 +37,11 @@ class VerifyToken
             return self::verifyMachineToken($token, $options);
         }
 
+        $category = TokenTypes::getJwtCategory($token);
+        if ($category !== TokenTypes::SESSION_TOKEN_CATEGORY && $category !== TokenTypes::JWT_TEMPLATE_CATEGORY) {
+            throw new TokenVerificationException(TokenVerificationErrorReason::$TOKEN_INVALID);
+        }
+
         $publicKey = $options->getJwtKey() !== null
             ? self::getLocalJwtKey($options->getJwtKey())
             : self::getRemoteJwtKey($token, $options);
@@ -65,6 +70,11 @@ class VerifyToken
             throw new TokenVerificationException(TokenVerificationErrorReason::$TOKEN_INVALID_SIGNATURE, $ex);
         } catch (Exception $ex) {
             throw new TokenVerificationException(TokenVerificationErrorReason::$TOKEN_INVALID, $ex);
+        }
+
+        // The JWT decoder only checks exp when present.
+        if (! isset($payload->sub) || ! is_string($payload->sub) || ! isset($payload->exp)) {
+            throw new TokenVerificationException(TokenVerificationErrorReason::$TOKEN_INVALID);
         }
 
         if ($options->getAudiences() !== null) {
