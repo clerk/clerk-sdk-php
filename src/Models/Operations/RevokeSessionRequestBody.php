@@ -12,25 +12,37 @@ namespace Clerk\Backend\Models\Operations;
 class RevokeSessionRequestBody
 {
     /**
-     * When set to `true`, also clears Device Trust for the session's user and client, including when the session is already revoked.
+     * When set to `true`, also forgets the user's device that the session was signed in on, including when the session is already revoked.
      *
-     * Trust belongs to the user and client rather than the session, so this applies to the whole device, including any other session the user has on that client. Other users on the same client are unaffected.
-     * For a session a native application received through hosted auth, this also clears the browser client the user signed in on.
-     * The next sign-in by this user on the client counts as a new device: it can require a Device Trust challenge and sends the new device email.
+     * Device Trust belongs to the user and device rather than the session, so this also covers any other session the user has on that device. Other users on the same device are unaffected.
+     * For a session that a native application received through hosted auth, this also forgets the browser the user signed in on.
+     * The user's next sign-in on a forgotten device counts as a new device. It can require a Device Trust challenge, and Clerk can send the new device email.
      * A value that is not a boolean returns a 422 and does not revoke the session.
      *
+     * @var ?bool $resetDeviceTrust
+     */
+    #[\Speakeasy\Serializer\Annotation\SerializedName('reset_device_trust')]
+    #[\Speakeasy\Serializer\Annotation\SkipWhenNull]
+    public ?bool $resetDeviceTrust = null;
+
+    /**
+     * Use `reset_device_trust` instead. The device is forgotten when either parameter is `true`.
+     *
      * @var ?bool $resetClientTrust
+     * @deprecated  field: This will be removed in a future release, please migrate away from it as soon as possible.
      */
     #[\Speakeasy\Serializer\Annotation\SerializedName('reset_client_trust')]
     #[\Speakeasy\Serializer\Annotation\SkipWhenNull]
     public ?bool $resetClientTrust = null;
 
     /**
+     * @param  ?bool  $resetDeviceTrust
      * @param  ?bool  $resetClientTrust
      * @phpstan-pure
      */
-    public function __construct(?bool $resetClientTrust = false)
+    public function __construct(?bool $resetDeviceTrust = false, ?bool $resetClientTrust = false)
     {
+        $this->resetDeviceTrust = $resetDeviceTrust;
         $this->resetClientTrust = $resetClientTrust;
     }
 }

@@ -98,6 +98,25 @@ class ResponseBody1
     public ?Act $act = null;
 
     /**
+     * The default organization of the grant. Omitted when the grant has none.
+     *
+     * @var ?string $orgId
+     */
+    #[\Speakeasy\Serializer\Annotation\SerializedName('org_id')]
+    #[\Speakeasy\Serializer\Annotation\SkipWhenNull]
+    public ?string $orgId = null;
+
+    /**
+     * The organizations the user granted in one consent, default first. Present only when two or more were granted.
+     *
+     * @var ?array<\Clerk\Backend\Models\Operations\GrantedOrgs> $grantedOrgs
+     */
+    #[\Speakeasy\Serializer\Annotation\SerializedName('granted_orgs')]
+    #[\Speakeasy\Serializer\Annotation\Type('array<\Clerk\Backend\Models\Operations\GrantedOrgs>|null')]
+    #[\Speakeasy\Serializer\Annotation\SkipWhenNull]
+    public ?array $grantedOrgs = null;
+
+    /**
      *
      * @var ?string $revocationReason
      */
@@ -123,11 +142,13 @@ class ResponseBody1
      * @param  float  $updatedAt
      * @param  ?array<string>  $aud
      * @param  ?\Clerk\Backend\Models\Operations\Act  $act
+     * @param  ?string  $orgId
+     * @param  ?array<\Clerk\Backend\Models\Operations\GrantedOrgs>  $grantedOrgs
      * @param  ?string  $revocationReason
      * @param  ?float  $expiration
      * @phpstan-pure
      */
-    public function __construct(ResponseBodyObject $object, string $id, string $clientId, string $subject, array $scopes, bool $revoked, bool $expired, float $createdAt, float $updatedAt, ?array $aud = null, ?Act $act = null, ?string $revocationReason = null, ?float $expiration = null)
+    public function __construct(ResponseBodyObject $object, string $id, string $clientId, string $subject, array $scopes, bool $revoked, bool $expired, float $createdAt, float $updatedAt, ?array $aud = null, ?Act $act = null, ?string $orgId = null, ?array $grantedOrgs = null, ?string $revocationReason = null, ?float $expiration = null)
     {
         $this->object = $object;
         $this->id = $id;
@@ -140,6 +161,8 @@ class ResponseBody1
         $this->updatedAt = $updatedAt;
         $this->aud = $aud;
         $this->act = $act;
+        $this->orgId = $orgId;
+        $this->grantedOrgs = $grantedOrgs;
         $this->revocationReason = $revocationReason;
         $this->expiration = $expiration;
     }

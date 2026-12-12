@@ -12,6 +12,15 @@ namespace Clerk\Backend\Models\Operations;
 class UpdateInstanceOAuthApplicationSettingsRequestBody
 {
     /**
+     * Seconds after a refresh during which the refresh token it replaced can be redeemed once more, for a client that never received the response. Only the token replaced by the most recent refresh is accepted; older refresh tokens are still treated as reuse. 0 makes refresh tokens strictly single use. Omit this field to leave the setting unchanged.
+     *
+     * @var ?int $refreshTokenRotationGracePeriod
+     */
+    #[\Speakeasy\Serializer\Annotation\SerializedName('refresh_token_rotation_grace_period')]
+    #[\Speakeasy\Serializer\Annotation\SkipWhenNull]
+    public ?int $refreshTokenRotationGracePeriod = null;
+
+    /**
      * Whether dynamic OAuth client registration is enabled for the instance (RFC 7591).
      *
      * @var ?bool $dynamicOauthClientRegistration
@@ -79,6 +88,24 @@ class UpdateInstanceOAuthApplicationSettingsRequestBody
     public ?bool $pkceRequired = null;
 
     /**
+     * Whether an OAuth grant ends once the Clerk Session the user approved it from has ended (sign-out, expiry, or revocation). Clerk then refuses the grant's refresh token with invalid_grant and revokes the grant, and refuses its access tokens at the userinfo, introspection, token exchange and access token verification endpoints. A JWT access token that a resource server verifies on its own stays valid until it expires. Grants issued before this was recorded, and grants not approved from a Session, are unaffected. Cannot be enabled for an application on the legacy OAuth 2.0 provider.
+     *
+     * @var ?bool $revokeOauthGrantsOnSessionEnd
+     */
+    #[\Speakeasy\Serializer\Annotation\SerializedName('revoke_oauth_grants_on_session_end')]
+    #[\Speakeasy\Serializer\Annotation\SkipWhenNull]
+    public ?bool $revokeOauthGrantsOnSessionEnd = null;
+
+    /**
+     * Whether a password change that signs the user out of other sessions also revokes the user's OAuth grants (authorization codes, refresh tokens, and opaque access tokens). JWT access tokens cannot be revoked and stay valid until they expire. Requires the new OAuth IdP; applications on the legacy OAuth 2.0 provider are not affected.
+     *
+     * @var ?bool $revokeOauthGrantsOnPasswordChange
+     */
+    #[\Speakeasy\Serializer\Annotation\SerializedName('revoke_oauth_grants_on_password_change')]
+    #[\Speakeasy\Serializer\Annotation\SkipWhenNull]
+    public ?bool $revokeOauthGrantsOnPasswordChange = null;
+
+    /**
      * Whether the instance advertises support for Client ID Metadata Documents in its OAuth authorization server metadata.
      *
      * @var ?bool $clientIdMetadataDocumentsAdvertised
@@ -106,6 +133,7 @@ class UpdateInstanceOAuthApplicationSettingsRequestBody
     public ?bool $clientIdMetadataDocumentsBlockImplicitlyAllowedClients = null;
 
     /**
+     * @param  ?int  $refreshTokenRotationGracePeriod
      * @param  ?bool  $dynamicOauthClientRegistration
      * @param  ?array<string>  $dynamicClientAllowedScopes
      * @param  ?array<string>  $defaultScopes
@@ -113,13 +141,16 @@ class UpdateInstanceOAuthApplicationSettingsRequestBody
      * @param  ?bool  $audClaimEnabled
      * @param  ?bool  $audClaimRefreshBackfillEnabled
      * @param  ?bool  $pkceRequired
+     * @param  ?bool  $revokeOauthGrantsOnSessionEnd
+     * @param  ?bool  $revokeOauthGrantsOnPasswordChange
      * @param  ?bool  $clientIdMetadataDocumentsAdvertised
      * @param  ?bool  $clientIdMetadataDocumentsOnlyAllowPreRegisteredClients
      * @param  ?bool  $clientIdMetadataDocumentsBlockImplicitlyAllowedClients
      * @phpstan-pure
      */
-    public function __construct(?bool $dynamicOauthClientRegistration = null, ?array $dynamicClientAllowedScopes = null, ?array $defaultScopes = null, ?bool $oauthJwtAccessTokens = null, ?bool $audClaimEnabled = null, ?bool $audClaimRefreshBackfillEnabled = null, ?bool $pkceRequired = null, ?bool $clientIdMetadataDocumentsAdvertised = null, ?bool $clientIdMetadataDocumentsOnlyAllowPreRegisteredClients = null, ?bool $clientIdMetadataDocumentsBlockImplicitlyAllowedClients = null)
+    public function __construct(?int $refreshTokenRotationGracePeriod = null, ?bool $dynamicOauthClientRegistration = null, ?array $dynamicClientAllowedScopes = null, ?array $defaultScopes = null, ?bool $oauthJwtAccessTokens = null, ?bool $audClaimEnabled = null, ?bool $audClaimRefreshBackfillEnabled = null, ?bool $pkceRequired = null, ?bool $revokeOauthGrantsOnSessionEnd = null, ?bool $revokeOauthGrantsOnPasswordChange = null, ?bool $clientIdMetadataDocumentsAdvertised = null, ?bool $clientIdMetadataDocumentsOnlyAllowPreRegisteredClients = null, ?bool $clientIdMetadataDocumentsBlockImplicitlyAllowedClients = null)
     {
+        $this->refreshTokenRotationGracePeriod = $refreshTokenRotationGracePeriod;
         $this->dynamicOauthClientRegistration = $dynamicOauthClientRegistration;
         $this->dynamicClientAllowedScopes = $dynamicClientAllowedScopes;
         $this->defaultScopes = $defaultScopes;
@@ -127,6 +158,8 @@ class UpdateInstanceOAuthApplicationSettingsRequestBody
         $this->audClaimEnabled = $audClaimEnabled;
         $this->audClaimRefreshBackfillEnabled = $audClaimRefreshBackfillEnabled;
         $this->pkceRequired = $pkceRequired;
+        $this->revokeOauthGrantsOnSessionEnd = $revokeOauthGrantsOnSessionEnd;
+        $this->revokeOauthGrantsOnPasswordChange = $revokeOauthGrantsOnPasswordChange;
         $this->clientIdMetadataDocumentsAdvertised = $clientIdMetadataDocumentsAdvertised;
         $this->clientIdMetadataDocumentsOnlyAllowPreRegisteredClients = $clientIdMetadataDocumentsOnlyAllowPreRegisteredClients;
         $this->clientIdMetadataDocumentsBlockImplicitlyAllowedClients = $clientIdMetadataDocumentsBlockImplicitlyAllowedClients;
