@@ -9,7 +9,6 @@ declare(strict_types=1);
 namespace Clerk\Backend\Models\Components;
 
 
-/** User - Success */
 class User
 {
     /**
@@ -456,6 +455,15 @@ class User
     public ?bool $bypassClientTrust = null;
 
     /**
+     * When set to `true`, the user can sign in with a password on an instance with the Native API on, even when password sign-in is off, and skips Device Trust checks. It is the account you give App Store and Google Play reviewers.
+     *
+     * @var ?bool $appReviewAccount
+     */
+    #[\Speakeasy\Serializer\Annotation\SerializedName('app_review_account')]
+    #[\Speakeasy\Serializer\Annotation\SkipWhenNull]
+    public ?bool $appReviewAccount = null;
+
+    /**
      * @param  string  $id
      * @param  \Clerk\Backend\Models\Components\UserObject  $object
      * @param  bool  $hasImage
@@ -497,6 +505,7 @@ class User
      * @param  ?int  $lastActiveAt
      * @param  ?int  $legalAcceptedAt
      * @param  ?bool  $bypassClientTrust
+     * @param  ?bool  $appReviewAccount
      * @param  ?array<\Clerk\Backend\Models\Components\SCIMUserMetadata>  $directories
      * @param  ?\Clerk\Backend\Models\Components\UserDirectory  $directory
      * @param  ?string  $locale
@@ -507,7 +516,7 @@ class User
      * @param  ?\Clerk\Backend\Models\Components\Scim  $scim
      * @phpstan-pure
      */
-    public function __construct(string $id, UserObject $object, bool $hasImage, array $publicMetadata, array $emailAddresses, array $phoneNumbers, array $web3Wallets, array $passkeys, bool $passwordEnabled, bool $twoFactorEnabled, bool $totpEnabled, bool $backupCodeEnabled, array $externalAccounts, array $samlAccounts, array $enterpriseAccounts, bool $banned, bool $locked, int $updatedAt, int $createdAt, bool $deleteSelfEnabled, bool $createOrganizationEnabled, ?string $externalId = null, ?string $primaryEmailAddressId = null, ?string $primaryPhoneNumberId = null, ?string $primaryWeb3WalletId = null, ?string $username = null, ?string $firstName = null, ?string $lastName = null, ?string $profileImageUrl = null, ?string $imageUrl = null, ?array $unsafeMetadata = null, ?int $mfaEnabledAt = null, ?int $mfaDisabledAt = null, ?array $organizationMemberships = null, ?int $lastSignInAt = null, ?bool $deprovisioned = null, ?int $lockoutExpiresInSeconds = null, ?int $verificationAttemptsRemaining = null, ?int $lastActiveAt = null, ?int $legalAcceptedAt = null, ?array $directories = null, ?UserDirectory $directory = null, ?string $locale = null, ?string $timezone = null, ?array $privateMetadata = null, ?int $passwordLastUpdatedAt = null, ?int $createOrganizationsLimit = null, ?Scim $scim = null, ?bool $bypassClientTrust = false)
+    public function __construct(string $id, UserObject $object, bool $hasImage, array $publicMetadata, array $emailAddresses, array $phoneNumbers, array $web3Wallets, array $passkeys, bool $passwordEnabled, bool $twoFactorEnabled, bool $totpEnabled, bool $backupCodeEnabled, array $externalAccounts, array $samlAccounts, array $enterpriseAccounts, bool $banned, bool $locked, int $updatedAt, int $createdAt, bool $deleteSelfEnabled, bool $createOrganizationEnabled, ?string $externalId = null, ?string $primaryEmailAddressId = null, ?string $primaryPhoneNumberId = null, ?string $primaryWeb3WalletId = null, ?string $username = null, ?string $firstName = null, ?string $lastName = null, ?string $profileImageUrl = null, ?string $imageUrl = null, ?array $unsafeMetadata = null, ?int $mfaEnabledAt = null, ?int $mfaDisabledAt = null, ?array $organizationMemberships = null, ?int $lastSignInAt = null, ?bool $deprovisioned = null, ?int $lockoutExpiresInSeconds = null, ?int $verificationAttemptsRemaining = null, ?int $lastActiveAt = null, ?int $legalAcceptedAt = null, ?array $directories = null, ?UserDirectory $directory = null, ?string $locale = null, ?string $timezone = null, ?array $privateMetadata = null, ?int $passwordLastUpdatedAt = null, ?int $createOrganizationsLimit = null, ?Scim $scim = null, ?bool $bypassClientTrust = false, ?bool $appReviewAccount = false)
     {
         $this->id = $id;
         $this->object = $object;
@@ -558,5 +567,6 @@ class User
         $this->createOrganizationsLimit = $createOrganizationsLimit;
         $this->scim = $scim;
         $this->bypassClientTrust = $bypassClientTrust;
+        $this->appReviewAccount = $appReviewAccount;
     }
 }
