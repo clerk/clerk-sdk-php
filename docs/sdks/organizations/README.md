@@ -281,7 +281,7 @@ if ($response->deletedObject !== null) {
 
 | Error Type          | Status Code         | Content Type        |
 | ------------------- | ------------------- | ------------------- |
-| Errors\ClerkErrors  | 404                 | application/json    |
+| Errors\ClerkErrors  | 404, 409            | application/json    |
 | Errors\SDKException | 4XX, 5XX            | \*/\*               |
 
 ## mergeMetadata

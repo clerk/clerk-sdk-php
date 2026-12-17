@@ -20,11 +20,23 @@ class GetUserRequest
     public string $userId;
 
     /**
+     * When `true`, the user includes `directories`, their Directory Sync links and the groups they
+     *
+     * belong to in each directory.
+     *
+     * @var ?bool $includeDirectoryData
+     */
+    #[SpeakeasyMetadata('queryParam:style=form,explode=true,name=include_directory_data')]
+    public ?bool $includeDirectoryData = null;
+
+    /**
      * @param  string  $userId
+     * @param  ?bool  $includeDirectoryData
      * @phpstan-pure
      */
-    public function __construct(string $userId)
+    public function __construct(string $userId, ?bool $includeDirectoryData = null)
     {
         $this->userId = $userId;
+        $this->includeDirectoryData = $includeDirectoryData;
     }
 }

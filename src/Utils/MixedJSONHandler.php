@@ -24,6 +24,12 @@ class MixedJSONHandler implements SubscribingHandlerInterface
             [
                 'direction' => GraphNavigator::DIRECTION_SERIALIZATION,
                 'format' => 'json',
+                'type' => \stdClass::class,
+                'method' => 'serializeStdClassToJson',
+            ],
+            [
+                'direction' => GraphNavigator::DIRECTION_SERIALIZATION,
+                'format' => 'json',
                 'type' => 'mixed',
                 'method' => 'serializeMixedToJson',
             ],
@@ -34,6 +40,11 @@ class MixedJSONHandler implements SubscribingHandlerInterface
                 'method' => 'deserializeMixedToJson',
             ],
         ];
+    }
+
+    public function serializeStdClassToJson(JsonSerializationVisitor $visitor, \stdClass $data): object
+    {
+        return (object) $visitor->visitArray(get_object_vars($data), ['name' => 'array', 'params' => []]);
     }
 
     /** @phpstan-ignore-next-line */
