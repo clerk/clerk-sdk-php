@@ -15,9 +15,21 @@ use Clerk\Backend\Utils\Retry;
  */
 class ClerkBackendBuilder
 {
+    /** @var ?\WeakMap<self, true> */
+    private static ?\WeakMap $unbuiltDefaultBuilders = null;
+
+    private bool $configurationPassed = false;
+
     public function __construct(
         private SDKConfiguration $sdkConfig = new SDKConfiguration(),
     ) {
+        $this->configurationPassed = func_num_args() > 0;
+        if (func_num_args() === 0) {
+            self::$unbuiltDefaultBuilders ??= new \WeakMap();
+            self::$unbuiltDefaultBuilders[$this] = true;
+        } else {
+            unset(self::$unbuiltDefaultBuilders[$this]);
+        }
     }
 
     /**
@@ -104,17 +116,28 @@ class ClerkBackendBuilder
      */
     public function build(): ClerkBackend
     {
-        if ($this->sdkConfig->client === null) {
-            $this->sdkConfig->client = new \GuzzleHttp\Client([
+        $sdkConfig = clone $this->sdkConfig;
+        if (! isset(self::$unbuiltDefaultBuilders[$this])) {
+            $hooks = new Hooks\SDKHooks();
+            // bound by reference: a plain assignment writes through a reference the caller holds on the source property
+            $sdkConfig->hooks = &$hooks;
+            if ($this->configurationPassed) {
+                $hooks->registerHooksAddedAfterConstruction($this->sdkConfig->hooks);
+            }
+        }
+        unset(self::$unbuiltDefaultBuilders[$this]);
+
+        if ($sdkConfig->client === null) {
+            $sdkConfig->client = new \GuzzleHttp\Client([
                 'timeout' => 60,
             ]);
         }
 
-        $this->sdkConfig->defaultClient = $this->sdkConfig->client;
-        if ($this->sdkConfig->hasSecurity()) {
-            $this->sdkConfig->client = Utils\Utils::configureSecurityClient($this->sdkConfig->client, $this->sdkConfig->getSecurity());
+        $sdkConfig->defaultClient = $sdkConfig->client;
+        if ($sdkConfig->hasSecurity()) {
+            $sdkConfig->client = Utils\Utils::configureSecurityClient($sdkConfig->client, $sdkConfig->getSecurity());
         }
 
-        return new ClerkBackend($this->sdkConfig);
+        return new ClerkBackend($sdkConfig);
     }
 }

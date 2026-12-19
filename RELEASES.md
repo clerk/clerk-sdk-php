@@ -149,3 +149,13 @@ Based on:
 - [php v3.0.0] .
 ### Releases
 - [Composer v3.0.0] https://packagist.org/packages/clerkinc/backend-php#v3.0.0 - .
+
+## 2026-12-19 00:26:38
+### Changes
+Based on:
+- OpenAPI Doc  
+- Speakeasy CLI 1.814.7 (2.973.8) https://github.com/speakeasy-api/speakeasy
+### Generated
+- [php v3.1.0] .
+### Releases
+- [Composer v3.1.0] https://packagist.org/packages/clerkinc/backend-php#v3.1.0 - .

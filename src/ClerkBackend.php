@@ -119,6 +119,8 @@ class ClerkBackend
 
     public Directories $directories;
 
+    public SigningKeys $signingKeys;
+
     public AdminPortalLinkTokens $adminPortalLinkTokens;
 
     /**
@@ -190,6 +192,7 @@ class ClerkBackend
         $this->logs = new Logs($this->sdkConfiguration);
         $this->scimDirectories = new ScimDirectories($this->sdkConfiguration);
         $this->directories = new Directories($this->sdkConfiguration);
+        $this->signingKeys = new SigningKeys($this->sdkConfiguration);
         $this->adminPortalLinkTokens = new AdminPortalLinkTokens($this->sdkConfiguration);
         $this->apiKeys = new APIKeys($this->sdkConfiguration);
         $this->m2m = new M2m($this->sdkConfiguration);

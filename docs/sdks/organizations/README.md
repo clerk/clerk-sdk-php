@@ -24,6 +24,11 @@ Results can be paginated using the optional `limit` and `offset` query parameter
 The organizations are ordered by descending creation date.
 Most recent organizations will be returned first.
 
+To walk more than a few pages, pass `pagination=cursor` and page with `starting_after` rather than `offset`.
+A cursor page costs the same no matter how far into the list it sits, while a large `offset`
+has to walk and discard every row before it. Cursor pagination requires the `created_at` ordering,
+which is the default.
+
 ### Example Usage
 
 <!-- UsageSnippet language="php" operationID="ListOrganizations" method="get" path="/organizations" -->
@@ -47,7 +52,7 @@ $response = $sdk->organizations->list(
     request: $request
 );
 
-if ($response->organizations !== null) {
+if ($response->organizationsListOrCursorPage !== null) {
     // handle response
 }
 ```
@@ -281,7 +286,7 @@ if ($response->deletedObject !== null) {
 
 | Error Type          | Status Code         | Content Type        |
 | ------------------- | ------------------- | ------------------- |
-| Errors\ClerkErrors  | 404                 | application/json    |
+| Errors\ClerkErrors  | 404, 409            | application/json    |
 | Errors\SDKException | 4XX, 5XX            | \*/\*               |
 
 ## mergeMetadata

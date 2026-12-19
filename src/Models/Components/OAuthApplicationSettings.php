@@ -62,6 +62,30 @@ class OAuthApplicationSettings
     public bool $pkceRequired;
 
     /**
+     * Seconds after a refresh during which the refresh token it replaced can be redeemed once more, for a client that never received the response. Only the token replaced by the most recent refresh is accepted; older refresh tokens are still treated as reuse. 0 makes refresh tokens strictly single use.
+     *
+     * @var int $refreshTokenRotationGracePeriod
+     */
+    #[\Speakeasy\Serializer\Annotation\SerializedName('refresh_token_rotation_grace_period')]
+    public int $refreshTokenRotationGracePeriod;
+
+    /**
+     * Whether an OAuth grant ends once the Clerk Session the user approved it from has ended (sign-out, expiry, or revocation). Clerk then refuses the grant's refresh token with invalid_grant and revokes the grant, and refuses its access tokens at the userinfo, introspection, token exchange and access token verification endpoints. A JWT access token that a resource server verifies on its own stays valid until it expires. Grants issued before this was recorded, and grants not approved from a Session, are unaffected. Cannot be enabled for an application on the legacy OAuth 2.0 provider.
+     *
+     * @var bool $revokeOauthGrantsOnSessionEnd
+     */
+    #[\Speakeasy\Serializer\Annotation\SerializedName('revoke_oauth_grants_on_session_end')]
+    public bool $revokeOauthGrantsOnSessionEnd;
+
+    /**
+     * Whether a password change that signs the user out of other sessions also revokes the user's OAuth grants (authorization codes, refresh tokens, and opaque access tokens). JWT access tokens cannot be revoked and stay valid until they expire. Requires the new OAuth IdP; applications on the legacy OAuth 2.0 provider are not affected.
+     *
+     * @var bool $revokeOauthGrantsOnPasswordChange
+     */
+    #[\Speakeasy\Serializer\Annotation\SerializedName('revoke_oauth_grants_on_password_change')]
+    public bool $revokeOauthGrantsOnPasswordChange;
+
+    /**
      * Whether the instance advertises support for Client ID Metadata Documents in its OAuth authorization server metadata.
      *
      * @var bool $clientIdMetadataDocumentsAdvertised
@@ -113,6 +137,9 @@ class OAuthApplicationSettings
      * @param  bool  $audClaimEnabled
      * @param  bool  $audClaimRefreshBackfillEnabled
      * @param  bool  $pkceRequired
+     * @param  int  $refreshTokenRotationGracePeriod
+     * @param  bool  $revokeOauthGrantsOnSessionEnd
+     * @param  bool  $revokeOauthGrantsOnPasswordChange
      * @param  bool  $clientIdMetadataDocumentsAdvertised
      * @param  bool  $clientIdMetadataDocumentsOnlyAllowPreRegisteredClients
      * @param  bool  $clientIdMetadataDocumentsBlockImplicitlyAllowedClients
@@ -120,7 +147,7 @@ class OAuthApplicationSettings
      * @param  ?array<string>  $dynamicClientAllowedScopes
      * @phpstan-pure
      */
-    public function __construct(OAuthApplicationSettingsObject $object, bool $dynamicOauthClientRegistration, bool $oauthJwtAccessTokens, bool $audClaimEnabled, bool $audClaimRefreshBackfillEnabled, bool $pkceRequired, bool $clientIdMetadataDocumentsAdvertised, bool $clientIdMetadataDocumentsOnlyAllowPreRegisteredClients, bool $clientIdMetadataDocumentsBlockImplicitlyAllowedClients, ?array $defaultScopes = null, ?array $dynamicClientAllowedScopes = null)
+    public function __construct(OAuthApplicationSettingsObject $object, bool $dynamicOauthClientRegistration, bool $oauthJwtAccessTokens, bool $audClaimEnabled, bool $audClaimRefreshBackfillEnabled, bool $pkceRequired, int $refreshTokenRotationGracePeriod, bool $revokeOauthGrantsOnSessionEnd, bool $revokeOauthGrantsOnPasswordChange, bool $clientIdMetadataDocumentsAdvertised, bool $clientIdMetadataDocumentsOnlyAllowPreRegisteredClients, bool $clientIdMetadataDocumentsBlockImplicitlyAllowedClients, ?array $defaultScopes = null, ?array $dynamicClientAllowedScopes = null)
     {
         $this->object = $object;
         $this->dynamicOauthClientRegistration = $dynamicOauthClientRegistration;
@@ -128,6 +155,9 @@ class OAuthApplicationSettings
         $this->audClaimEnabled = $audClaimEnabled;
         $this->audClaimRefreshBackfillEnabled = $audClaimRefreshBackfillEnabled;
         $this->pkceRequired = $pkceRequired;
+        $this->refreshTokenRotationGracePeriod = $refreshTokenRotationGracePeriod;
+        $this->revokeOauthGrantsOnSessionEnd = $revokeOauthGrantsOnSessionEnd;
+        $this->revokeOauthGrantsOnPasswordChange = $revokeOauthGrantsOnPasswordChange;
         $this->clientIdMetadataDocumentsAdvertised = $clientIdMetadataDocumentsAdvertised;
         $this->clientIdMetadataDocumentsOnlyAllowPreRegisteredClients = $clientIdMetadataDocumentsOnlyAllowPreRegisteredClients;
         $this->clientIdMetadataDocumentsBlockImplicitlyAllowedClients = $clientIdMetadataDocumentsBlockImplicitlyAllowedClients;

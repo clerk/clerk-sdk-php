@@ -29,6 +29,7 @@ declare(strict_types=1);
 require 'vendor/autoload.php';
 
 use Clerk\Backend;
+use Clerk\Backend\Models\Operations;
 
 $sdk = Backend\ClerkBackend::builder()
     ->setSecurity(
@@ -36,13 +37,10 @@ $sdk = Backend\ClerkBackend::builder()
     )
     ->build();
 
-
+$request = new Operations\ListOAuthApplicationsRequest();
 
 $response = $sdk->oauthApplications->list(
-    limit: 10,
-    offset: 0,
-    orderBy: '+created_at'
-
+    request: $request
 );
 
 if ($response->oAuthApplications !== null) {
@@ -52,12 +50,9 @@ if ($response->oAuthApplications !== null) {
 
 ### Parameters
 
-| Parameter                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Required                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `limit`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | *?int*                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | :heavy_minus_sign:                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Applies a limit to the number of results returned.<br/>Can be used for paginating the results together with `offset`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `offset`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | *?int*                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | :heavy_minus_sign:                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Skip the first `offset` results when paginating.<br/>Needs to be an integer greater or equal to zero.<br/>To be used in conjunction with `limit`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `orderBy`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | *?string*                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | :heavy_minus_sign:                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Allows to return OAuth applications in a particular order.<br/>At the moment, you can order the returned OAuth applications by their `created_at` and `name`.<br/>In order to specify the direction, you can use the `+/-` symbols prepended in the property to order by.<br/>For example, if you want OAuth applications to be returned in descending order according to their `created_at` property, you can use `-created_at`.<br/>If you don't use `+` or `-`, then `+` is implied. We only support one `order_by` parameter, and if multiple `order_by` parameters are provided, we will only keep the first one. For example,<br/>if you pass `order_by=name&order_by=created_at`, we will consider only the first `order_by` parameter, which is `name`. The `created_at` parameter will be ignored in this case. |
-| `nameQuery`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | *?string*                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | :heavy_minus_sign:                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Returns OAuth applications with names that match the given query, via case-insensitive partial match.<br/>Also returns the OAuth application whose `client_id` is exactly the given query, which is useful for<br/>resolving a `client_id` to the OAuth application `id` required by the read, update and delete endpoints.                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Parameter                                                                                          | Type                                                                                               | Required                                                                                           | Description                                                                                        |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `$request`                                                                                         | [Operations\ListOAuthApplicationsRequest](../../Models/Operations/ListOAuthApplicationsRequest.md) | :heavy_check_mark:                                                                                 | The request object to use for the request.                                                         |
 
 ### Response
 
@@ -75,6 +70,16 @@ if ($response->oAuthApplications !== null) {
 Creates a new OAuth application with the given name and callback URL for an instance.
 The callback URL must be a valid URL.
 All URL schemes are allowed such as `http://`, `https://`, `myapp://`, etc...
+
+To pre-register a client identified by a Client ID Metadata Document (CIMD), set
+`client_id_metadata_document_url` instead. This requires the new OAuth provider. Only `name` and `scopes` may
+change it: the metadata document defines the redirect URIs, and Clerk makes the client public with the consent
+screen and PKCE, without device authorization or token exchange. A request that asks for anything else, such as
+redirect URIs or `consent_screen_enabled: false`, is rejected. When the instance
+already has an implicitly provisioned client for the URL, that client becomes pre-registered and keeps its
+stored metadata, and its existing scopes unless `scopes` is non-empty. For a new client, the metadata document is fetched before the response is returned. If the
+fetch fails, the client is still registered and `client_id_metadata_document_details.metadata_status` is
+`error`. CIMD clients are public and never have a client secret.
 
 ### Example Usage
 
@@ -94,7 +99,7 @@ $sdk = Backend\ClerkBackend::builder()
     ->build();
 
 $request = new Operations\CreateOAuthApplicationRequestBody(
-    name: '<value>',
+    clientIdMetadataDocumentUrl: 'https://mcp-client.example.com/oauth/client-metadata.json',
     scopes: 'profile email public_metadata',
 );
 
@@ -174,7 +179,12 @@ if ($response->oAuthApplication !== null) {
 
 ## update
 
-Updates an existing OAuth application
+Updates an existing OAuth application.
+
+For a client identified by a Client ID Metadata Document (`client_id_metadata_document` is true), only
+`name` and `scopes` can be updated. Its metadata document and Clerk define the other values, and a request
+that would change one of them is rejected. An empty `scopes`
+value resets the client to the instance's default scopes.
 
 ### Example Usage
 
@@ -231,6 +241,10 @@ if ($response->oAuthApplication !== null) {
 Deletes the given OAuth application.
 This is not reversible.
 
+Deleting a client identified by a Client ID Metadata Document removes it from the instance's pre-registered
+clients and revokes its tokens. Unless the instance only allows pre-registered clients, the client's next
+OAuth flow provisions it again as an implicitly allowed client.
+
 ### Example Usage
 
 <!-- UsageSnippet language="php" operationID="DeleteOAuthApplication" method="delete" path="/oauth_applications/{oauth_application_id}" -->
@@ -281,6 +295,8 @@ Set or replace an OAuth application's logo by uploading an image file.
 This endpoint uses the `multipart/form-data` request content type and accepts a file of image type.
 The file size cannot exceed 10MB.
 Only the following file content types are supported: `image/jpeg`, `image/png`, `image/gif`, `image/webp`.
+Clients identified by a Client ID Metadata Document don't support custom logos. Their `client_image_url` is
+the logo Clerk imports from the metadata document's `logo_uri`.
 
 ### Example Usage
 
@@ -324,15 +340,16 @@ if ($response->oAuthApplication !== null) {
 
 ### Errors
 
-| Error Type          | Status Code         | Content Type        |
-| ------------------- | ------------------- | ------------------- |
-| Errors\ClerkErrors  | 400, 403, 404, 413  | application/json    |
-| Errors\SDKException | 4XX, 5XX            | \*/\*               |
+| Error Type              | Status Code             | Content Type            |
+| ----------------------- | ----------------------- | ----------------------- |
+| Errors\ClerkErrors      | 400, 403, 404, 413, 422 | application/json        |
+| Errors\SDKException     | 4XX, 5XX                | \*/\*                   |
 
 ## rotateSecret
 
 Rotates the OAuth application's client secret.
 When the client secret is rotated, make sure to update it in authorized OAuth clients.
+Clients identified by a Client ID Metadata Document are public and have no client secret to rotate.
 
 ### Example Usage
 
@@ -375,7 +392,7 @@ if ($response->oAuthApplicationWithSecret !== null) {
 
 | Error Type          | Status Code         | Content Type        |
 | ------------------- | ------------------- | ------------------- |
-| Errors\ClerkErrors  | 403, 404            | application/json    |
+| Errors\ClerkErrors  | 403, 404, 422       | application/json    |
 | Errors\SDKException | 4XX, 5XX            | \*/\*               |
 
 ## revokeToken
