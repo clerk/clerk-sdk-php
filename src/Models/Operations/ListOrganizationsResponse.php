@@ -33,24 +33,26 @@ class ListOrganizationsResponse
     public \Psr\Http\Message\ResponseInterface $rawResponse;
 
     /**
-     * A list of organizations
+     * A list of organizations. With `metadata` it has no `total_count`, and with `pagination=cursor` it is a
      *
-     * @var ?\Clerk\Backend\Models\Components\Organizations $organizations
+     * cursor page.
+     *
+     * @var \Clerk\Backend\Models\Components\Organizations|\Clerk\Backend\Models\Components\OrganizationsWithoutTotalCount|\Clerk\Backend\Models\Components\OrganizationCursorPage|null $organizationsListOrCursorPage
      */
-    public ?Components\Organizations $organizations = null;
+    public Components\Organizations|Components\OrganizationsWithoutTotalCount|Components\OrganizationCursorPage|null $organizationsListOrCursorPage = null;
 
     /**
      * @param  string  $contentType
      * @param  int  $statusCode
      * @param  \Psr\Http\Message\ResponseInterface  $rawResponse
-     * @param  ?\Clerk\Backend\Models\Components\Organizations  $organizations
+     * @param  \Clerk\Backend\Models\Components\Organizations|\Clerk\Backend\Models\Components\OrganizationsWithoutTotalCount|\Clerk\Backend\Models\Components\OrganizationCursorPage|null  $organizationsListOrCursorPage
      * @phpstan-pure
      */
-    public function __construct(string $contentType, int $statusCode, \Psr\Http\Message\ResponseInterface $rawResponse, ?Components\Organizations $organizations = null)
+    public function __construct(string $contentType, int $statusCode, \Psr\Http\Message\ResponseInterface $rawResponse, Components\Organizations|Components\OrganizationsWithoutTotalCount|Components\OrganizationCursorPage|null $organizationsListOrCursorPage = null)
     {
         $this->contentType = $contentType;
         $this->statusCode = $statusCode;
         $this->rawResponse = $rawResponse;
-        $this->organizations = $organizations;
+        $this->organizationsListOrCursorPage = $organizationsListOrCursorPage;
     }
 }

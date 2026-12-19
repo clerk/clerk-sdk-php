@@ -97,7 +97,7 @@ class ExternalAccountWithVerification
     public int $createdAt;
 
     /**
-     * Unix timestamp of creation
+     * Unix timestamp of last update.
      *
      *
      *

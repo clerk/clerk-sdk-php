@@ -12,20 +12,21 @@ namespace Clerk\Backend\Models\Operations;
 class CreateDirectoryRequestBody
 {
     /**
-     * The ID of the enterprise connection to associate with this directory.
-     *
-     * @var string $enterpriseConnectionId
-     */
-    #[\Speakeasy\Serializer\Annotation\SerializedName('enterprise_connection_id')]
-    public string $enterpriseConnectionId;
-
-    /**
      * The identity provider for this directory.
      *
      * @var string $provider
      */
     #[\Speakeasy\Serializer\Annotation\SerializedName('provider')]
     public string $provider;
+
+    /**
+     * The ID of the enterprise connection to associate with this directory. Required, except on instances that allow a directory without a connection.
+     *
+     * @var ?string $enterpriseConnectionId
+     */
+    #[\Speakeasy\Serializer\Annotation\SerializedName('enterprise_connection_id')]
+    #[\Speakeasy\Serializer\Annotation\SkipWhenNull]
+    public ?string $enterpriseConnectionId = null;
 
     /**
      * A human-friendly name for the directory.
@@ -47,16 +48,16 @@ class CreateDirectoryRequestBody
     public ?array $groupRoleMappings = null;
 
     /**
-     * @param  string  $enterpriseConnectionId
      * @param  string  $provider
+     * @param  ?string  $enterpriseConnectionId
      * @param  ?string  $name
      * @param  ?array<\Clerk\Backend\Models\Operations\CreateDirectoryGroupRoleMappings>  $groupRoleMappings
      * @phpstan-pure
      */
-    public function __construct(string $enterpriseConnectionId, string $provider, ?string $name = null, ?array $groupRoleMappings = null)
+    public function __construct(string $provider, ?string $enterpriseConnectionId = null, ?string $name = null, ?array $groupRoleMappings = null)
     {
-        $this->enterpriseConnectionId = $enterpriseConnectionId;
         $this->provider = $provider;
+        $this->enterpriseConnectionId = $enterpriseConnectionId;
         $this->name = $name;
         $this->groupRoleMappings = $groupRoleMappings;
     }

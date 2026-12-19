@@ -8,12 +8,13 @@ declare(strict_types=1);
 
 namespace Clerk\Backend\Utils\Retry;
 
-use Brick\DateTime\LocalDateTime;
-use Brick\DateTime\TimeZone;
+use GuzzleHttp\Exception\RequestException;
+use Psr\Http\Client\NetworkExceptionInterface;
 use Psr\Http\Message\ResponseInterface;
 
 class RetryUtils
 {
+    private const CURL_RECV_ERROR = 56;
 
     /**
      * A wrapper for http send function to handle retries if necessary.
@@ -26,7 +27,7 @@ class RetryUtils
     public static function retryWrapper(callable $fn, RetryConfig $config, array $statusCodesToRetry): ResponseInterface
     {
         $retryCount = 0;
-        $start = LocalDateTime::now(TimeZone::utc());
+        $start = hrtime(true);
         while (true) {
             try {
                 $httpResponse = $fn();
@@ -37,12 +38,15 @@ class RetryUtils
                 return $httpResponse;
             } catch (\Exception $e) {
                 if ($e instanceof PermanentError) {
-                    throw $e->getPrevious();
+                    throw $e->getPrevious() ?? $e;
                 }
                 if ($config instanceof RetryConfigNone) {
-                    throw $e->getPrevious();
+                    throw $e;
                 } elseif ($config instanceof RetryConfigBackoff) {
-                    $elapsed = 1000 * (LocalDateTime::now(TimeZone::utc())->getTime()->toSecondOfDay() - $start->getTime()->toSecondOfDay());
+                    if (! $e instanceof TemporaryError && ! ($config->retryConnectionErrors && RetryUtils::isConnectionError($e))) {
+                        throw $e;
+                    }
+                    $elapsed = floor((hrtime(true) - $start) / 1_000_000);
                     if ($elapsed > $config->maxElapsedTime) {
                         if ($e instanceof TemporaryError) {
                             return $e->response;
@@ -109,7 +113,7 @@ class RetryUtils
 
         $final = false;
         foreach ($statusCodes as $code) {
-            if (! preg_match('/^[0-9]xx$/', $code)) {
+            if (! preg_match('/^[0-9]xx$/i', $code)) {
                 $final = $code === $actual;
                 if ($final) {
                     break;
@@ -118,12 +122,12 @@ class RetryUtils
                 continue;
             }
 
-            $expectFamily = mb_substr($code, 0, 1);
+            $expectFamily = substr($code, 0, 1);
             if (! $expectFamily) {
                 throw new \Exception('Invalid status code range');
             }
 
-            $actualFamily = mb_substr($actual, 0, 1);
+            $actualFamily = substr($actual, 0, 1);
             if (! $actualFamily) {
                 throw new \Exception('Invalid response status code: {$actual}');
             }
@@ -135,5 +139,14 @@ class RetryUtils
         }
 
         return $final;
+    }
+
+    private static function isConnectionError(\Exception $e): bool
+    {
+        if ($e instanceof NetworkExceptionInterface) {
+            return true;
+        }
+
+        return $e instanceof RequestException && ! $e->hasResponse() && ($e->getHandlerContext()['errno'] ?? null) === self::CURL_RECV_ERROR;
     }
 }

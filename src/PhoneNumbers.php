@@ -76,13 +76,8 @@ class PhoneNumbers
      */
     public function attemptVerification(Operations\AttemptPhoneNumberVerificationRequestBody $requestBody, string $phoneNumberId, ?Options $options = null): Operations\AttemptPhoneNumberVerificationResponse
     {
-        $retryConfig = null;
-        if ($options) {
-            $retryConfig = $options->retryConfig;
-        }
-        if ($retryConfig === null && $this->sdkConfiguration->retryConfig) {
-            $retryConfig = $this->sdkConfiguration->retryConfig;
-        } else {
+        $retryConfig = $options->retryConfig ?? $this->sdkConfiguration->retryConfig;
+        if ($retryConfig === null) {
             $retryConfig = new Retry\RetryConfigBackoff(
                 initialIntervalMs: 500,
                 maxIntervalMs: 60000,
@@ -193,13 +188,8 @@ class PhoneNumbers
      */
     public function create(?Operations\CreatePhoneNumberRequestBody $request = null, ?Options $options = null): Operations\CreatePhoneNumberResponse
     {
-        $retryConfig = null;
-        if ($options) {
-            $retryConfig = $options->retryConfig;
-        }
-        if ($retryConfig === null && $this->sdkConfiguration->retryConfig) {
-            $retryConfig = $this->sdkConfiguration->retryConfig;
-        } else {
+        $retryConfig = $options->retryConfig ?? $this->sdkConfiguration->retryConfig;
+        if ($retryConfig === null) {
             $retryConfig = new Retry\RetryConfigBackoff(
                 initialIntervalMs: 500,
                 maxIntervalMs: 60000,
@@ -294,13 +284,8 @@ class PhoneNumbers
      */
     public function delete(string $phoneNumberId, ?Options $options = null): Operations\DeletePhoneNumberResponse
     {
-        $retryConfig = null;
-        if ($options) {
-            $retryConfig = $options->retryConfig;
-        }
-        if ($retryConfig === null && $this->sdkConfiguration->retryConfig) {
-            $retryConfig = $this->sdkConfiguration->retryConfig;
-        } else {
+        $retryConfig = $options->retryConfig ?? $this->sdkConfiguration->retryConfig;
+        if ($retryConfig === null) {
             $retryConfig = new Retry\RetryConfigBackoff(
                 initialIntervalMs: 500,
                 maxIntervalMs: 60000,
@@ -394,13 +379,8 @@ class PhoneNumbers
      */
     public function get(string $phoneNumberId, ?Options $options = null): Operations\GetPhoneNumberResponse
     {
-        $retryConfig = null;
-        if ($options) {
-            $retryConfig = $options->retryConfig;
-        }
-        if ($retryConfig === null && $this->sdkConfiguration->retryConfig) {
-            $retryConfig = $this->sdkConfiguration->retryConfig;
-        } else {
+        $retryConfig = $options->retryConfig ?? $this->sdkConfiguration->retryConfig;
+        if ($retryConfig === null) {
             $retryConfig = new Retry\RetryConfigBackoff(
                 initialIntervalMs: 500,
                 maxIntervalMs: 60000,
@@ -491,19 +471,20 @@ class PhoneNumbers
      * sign-in flow). The code is tracked on its own verification; confirm it
      * with attempt_verification.
      *
+     * Because this endpoint is called from your backend rather than directly
+     * from the end user's device, Clerk has less client context for automated
+     * fraud and abuse prevention than when using the Frontend API. Apply your
+     * own rate limiting or abuse controls before calling this endpoint, or use
+     * the Frontend API when possible.
+     *
      * @param  string  $phoneNumberId
      * @return \Clerk\Backend\Models\Operations\PreparePhoneNumberVerificationResponse
      * @throws \Clerk\Backend\Models\Errors\SDKException
      */
     public function prepareVerification(string $phoneNumberId, ?Options $options = null): Operations\PreparePhoneNumberVerificationResponse
     {
-        $retryConfig = null;
-        if ($options) {
-            $retryConfig = $options->retryConfig;
-        }
-        if ($retryConfig === null && $this->sdkConfiguration->retryConfig) {
-            $retryConfig = $this->sdkConfiguration->retryConfig;
-        } else {
+        $retryConfig = $options->retryConfig ?? $this->sdkConfiguration->retryConfig;
+        if ($retryConfig === null) {
             $retryConfig = new Retry\RetryConfigBackoff(
                 initialIntervalMs: 500,
                 maxIntervalMs: 60000,
@@ -621,13 +602,8 @@ class PhoneNumbers
      */
     public function replaceForUser(Operations\ReplaceUserPhoneNumberRequestBody $requestBody, string $userId, ?Options $options = null): Operations\ReplaceUserPhoneNumberResponse
     {
-        $retryConfig = null;
-        if ($options) {
-            $retryConfig = $options->retryConfig;
-        }
-        if ($retryConfig === null && $this->sdkConfiguration->retryConfig) {
-            $retryConfig = $this->sdkConfiguration->retryConfig;
-        } else {
+        $retryConfig = $options->retryConfig ?? $this->sdkConfiguration->retryConfig;
+        if ($retryConfig === null) {
             $retryConfig = new Retry\RetryConfigBackoff(
                 initialIntervalMs: 500,
                 maxIntervalMs: 60000,
@@ -728,13 +704,8 @@ class PhoneNumbers
      */
     public function update(string $phoneNumberId, ?Operations\UpdatePhoneNumberRequestBody $requestBody = null, ?Options $options = null): Operations\UpdatePhoneNumberResponse
     {
-        $retryConfig = null;
-        if ($options) {
-            $retryConfig = $options->retryConfig;
-        }
-        if ($retryConfig === null && $this->sdkConfiguration->retryConfig) {
-            $retryConfig = $this->sdkConfiguration->retryConfig;
-        } else {
+        $retryConfig = $options->retryConfig ?? $this->sdkConfiguration->retryConfig;
+        if ($retryConfig === null) {
             $retryConfig = new Retry\RetryConfigBackoff(
                 initialIntervalMs: 500,
                 maxIntervalMs: 60000,

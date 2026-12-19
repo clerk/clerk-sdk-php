@@ -181,6 +181,28 @@ class UpdateUserRequestBody
     public ?bool $signOutOfOtherSessions = null;
 
     /**
+     * When set to `true`, also forgets all of the user's devices.
+     *
+     * The user's next sign-in on any device counts as a new device. It can require a Device Trust challenge, and Clerk can send the new device email.
+     * This parameter can only be used when providing a `password` or `password_digest` and setting `sign_out_of_other_sessions` to `true`. Otherwise, a 422 is returned and the user is not updated.
+     *
+     * @var ?bool $resetDeviceTrust
+     */
+    #[\Speakeasy\Serializer\Annotation\SerializedName('reset_device_trust')]
+    #[\Speakeasy\Serializer\Annotation\SkipWhenNull]
+    public ?bool $resetDeviceTrust = null;
+
+    /**
+     * Use `reset_device_trust` instead. The devices are forgotten when either parameter is `true`.
+     *
+     * @var ?bool $resetClientTrust
+     * @deprecated  field: This will be removed in a future release, please migrate away from it as soon as possible.
+     */
+    #[\Speakeasy\Serializer\Annotation\SerializedName('reset_client_trust')]
+    #[\Speakeasy\Serializer\Annotation\SkipWhenNull]
+    public ?bool $resetClientTrust = null;
+
+    /**
      * In case TOTP is configured on the instance, you can provide the secret to enable it on the specific user without the need to reset it.
      *
      * @var ?string $totpSecret
@@ -253,6 +275,15 @@ class UpdateUserRequestBody
     public ?bool $bypassClientTrust = null;
 
     /**
+     * When set to `true`, the user can sign in with a password on an instance with the Native API on, even when password sign-in is off, and skips Device Trust checks. Use it for the account you give App Store and Google Play reviewers. Turning it on requires the Native API, a password, and an instance that does not require multi-factor authentication.
+     *
+     * @var ?bool $appReviewAccount
+     */
+    #[\Speakeasy\Serializer\Annotation\SerializedName('app_review_account')]
+    #[\Speakeasy\Serializer\Annotation\SkipWhenNull]
+    public ?bool $appReviewAccount = null;
+
+    /**
      * If set to `true`, the user will be notified that their primary email address has changed.
      *
      * By default, no notification is sent.
@@ -281,6 +312,8 @@ class UpdateUserRequestBody
      * @param  ?string  $password
      * @param  ?bool  $skipPasswordChecks
      * @param  ?bool  $signOutOfOtherSessions
+     * @param  ?bool  $resetDeviceTrust
+     * @param  ?bool  $resetClientTrust
      * @param  ?string  $totpSecret
      * @param  ?bool  $deleteSelfEnabled
      * @param  ?bool  $createOrganizationEnabled
@@ -289,9 +322,10 @@ class UpdateUserRequestBody
      * @param  ?int  $createOrganizationsLimit
      * @param  ?string  $createdAt
      * @param  ?bool  $bypassClientTrust
+     * @param  ?bool  $appReviewAccount
      * @phpstan-pure
      */
-    public function __construct(?string $passwordDigest = null, ?string $passwordHasher = null, ?array $backupCodes = null, ?string $externalId = null, ?string $firstName = null, ?string $lastName = null, ?string $locale = null, ?string $timezone = null, ?string $primaryEmailAddressId = null, ?string $primaryPhoneNumberId = null, ?string $primaryWeb3WalletId = null, ?string $username = null, ?string $profileImageId = null, ?string $password = null, ?bool $skipPasswordChecks = null, ?bool $signOutOfOtherSessions = null, ?string $totpSecret = null, ?bool $deleteSelfEnabled = null, ?bool $createOrganizationEnabled = null, ?string $legalAcceptedAt = null, ?bool $skipLegalChecks = null, ?int $createOrganizationsLimit = null, ?string $createdAt = null, ?bool $bypassClientTrust = null, ?bool $notifyPrimaryEmailAddressChanged = false)
+    public function __construct(?string $passwordDigest = null, ?string $passwordHasher = null, ?array $backupCodes = null, ?string $externalId = null, ?string $firstName = null, ?string $lastName = null, ?string $locale = null, ?string $timezone = null, ?string $primaryEmailAddressId = null, ?string $primaryPhoneNumberId = null, ?string $primaryWeb3WalletId = null, ?string $username = null, ?string $profileImageId = null, ?string $password = null, ?bool $skipPasswordChecks = null, ?bool $signOutOfOtherSessions = null, ?bool $resetDeviceTrust = null, ?bool $resetClientTrust = null, ?string $totpSecret = null, ?bool $deleteSelfEnabled = null, ?bool $createOrganizationEnabled = null, ?string $legalAcceptedAt = null, ?bool $skipLegalChecks = null, ?int $createOrganizationsLimit = null, ?string $createdAt = null, ?bool $bypassClientTrust = null, ?bool $appReviewAccount = null, ?bool $notifyPrimaryEmailAddressChanged = false)
     {
         $this->passwordDigest = $passwordDigest;
         $this->passwordHasher = $passwordHasher;
@@ -309,6 +343,8 @@ class UpdateUserRequestBody
         $this->password = $password;
         $this->skipPasswordChecks = $skipPasswordChecks;
         $this->signOutOfOtherSessions = $signOutOfOtherSessions;
+        $this->resetDeviceTrust = $resetDeviceTrust;
+        $this->resetClientTrust = $resetClientTrust;
         $this->totpSecret = $totpSecret;
         $this->deleteSelfEnabled = $deleteSelfEnabled;
         $this->createOrganizationEnabled = $createOrganizationEnabled;
@@ -317,6 +353,7 @@ class UpdateUserRequestBody
         $this->createOrganizationsLimit = $createOrganizationsLimit;
         $this->createdAt = $createdAt;
         $this->bypassClientTrust = $bypassClientTrust;
+        $this->appReviewAccount = $appReviewAccount;
         $this->notifyPrimaryEmailAddressChanged = $notifyPrimaryEmailAddressChanged;
     }
 }

@@ -1,4 +1,4 @@
-speakeasyVersion: 1.810.0
+speakeasyVersion: 1.814.7
 sources:
     backend-php:
         sourceNamespace: clerk-openapi
@@ -14,8 +14,8 @@ sources:
             - latest
     clerk-openapi:
         sourceNamespace: clerk-openapi
-        sourceRevisionDigest: sha256:8c1905e2b3fb5d44dc7e10954c43d67779af1fb799b731b47407ed50e66769aa
-        sourceBlobDigest: sha256:0aa6d491b440938888103332ab540d985938a992eecd134361ddd0992df0e418
+        sourceRevisionDigest: sha256:623e171c3c24908edae0106e8f1ca1f0ba43ad18bf9de97e9f8e61fb43171276
+        sourceBlobDigest: sha256:54b0feb28df912de16c2f3f012ea401c5f382e470af9bd32cbe684a58c4d5792
         tags:
             - latest
             - "2026-05-12"
@@ -23,10 +23,10 @@ targets:
     clerk-php:
         source: clerk-openapi
         sourceNamespace: clerk-openapi
-        sourceRevisionDigest: sha256:8c1905e2b3fb5d44dc7e10954c43d67779af1fb799b731b47407ed50e66769aa
-        sourceBlobDigest: sha256:0aa6d491b440938888103332ab540d985938a992eecd134361ddd0992df0e418
+        sourceRevisionDigest: sha256:623e171c3c24908edae0106e8f1ca1f0ba43ad18bf9de97e9f8e61fb43171276
+        sourceBlobDigest: sha256:54b0feb28df912de16c2f3f012ea401c5f382e470af9bd32cbe684a58c4d5792
         codeSamplesNamespace: clerk-openapi-php-code-samples
-        codeSamplesRevisionDigest: sha256:f69f72b95727ac28a41c99c6a32cdfd60de5685c6ac9fed593f5a3a356de4c41
+        codeSamplesRevisionDigest: sha256:91e5f0c5a21edfde56301f2fecd094f6c60e0b9304970d7301b2b365d51cb422
     my-first-target:
         source: clerk-backend-php
         sourceNamespace: clerk-openapi
