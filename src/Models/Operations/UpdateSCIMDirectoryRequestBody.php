@@ -72,15 +72,30 @@ class UpdateSCIMDirectoryRequestBody
     public ?bool $groupRoleMappingEnabled = null;
 
     /**
+     * Custom attributes to map from the IdP to the user's profile via SCIM provisioning.
+     *
+     * Replaces the current list. A directory that has an enterprise connection shares the
+     * list with it, so the connection's custom attributes change too. Requires the custom
+     * attributes feature to be enabled for the instance.
+     *
+     * @var ?array<\Clerk\Backend\Models\Operations\UpdateSCIMDirectoryCustomAttributes> $customAttributes
+     */
+    #[\Speakeasy\Serializer\Annotation\SerializedName('custom_attributes')]
+    #[\Speakeasy\Serializer\Annotation\Type('array<\Clerk\Backend\Models\Operations\UpdateSCIMDirectoryCustomAttributes>|null')]
+    #[\Speakeasy\Serializer\Annotation\SkipWhenNull]
+    public ?array $customAttributes = null;
+
+    /**
      * @param  ?string  $name
      * @param  ?bool  $enabled
      * @param  ?bool  $paused
      * @param  ?string  $provider
      * @param  ?array<string, ?string>  $attributeMapping
      * @param  ?bool  $groupRoleMappingEnabled
+     * @param  ?array<\Clerk\Backend\Models\Operations\UpdateSCIMDirectoryCustomAttributes>  $customAttributes
      * @phpstan-pure
      */
-    public function __construct(?string $name = null, ?bool $enabled = null, ?bool $paused = null, ?string $provider = null, ?array $attributeMapping = null, ?bool $groupRoleMappingEnabled = null)
+    public function __construct(?string $name = null, ?bool $enabled = null, ?bool $paused = null, ?string $provider = null, ?array $attributeMapping = null, ?bool $groupRoleMappingEnabled = null, ?array $customAttributes = null)
     {
         $this->name = $name;
         $this->enabled = $enabled;
@@ -88,5 +103,6 @@ class UpdateSCIMDirectoryRequestBody
         $this->provider = $provider;
         $this->attributeMapping = $attributeMapping;
         $this->groupRoleMappingEnabled = $groupRoleMappingEnabled;
+        $this->customAttributes = $customAttributes;
     }
 }

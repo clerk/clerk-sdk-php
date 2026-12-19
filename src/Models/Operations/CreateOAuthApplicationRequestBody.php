@@ -14,12 +14,28 @@ class CreateOAuthApplicationRequestBody
     /**
      * The name of the new OAuth application.
      *
+     * Required, unless `client_id_metadata_document_url` is set: the name then defaults to the metadata
+     * document's `client_name`, or to the URL's host.
      * Max length: 256
      *
-     * @var string $name
+     * @var ?string $name
      */
     #[\Speakeasy\Serializer\Annotation\SerializedName('name')]
-    public string $name;
+    #[\Speakeasy\Serializer\Annotation\SkipWhenNull]
+    public ?string $name = null;
+
+    /**
+     * The HTTPS URL of a Client ID Metadata Document (CIMD), at most 512 bytes, with a path and without
+     *
+     * credentials or a fragment. Pre-registers the client the document describes, using the URL as its
+     * `client_id`. Only `name` and `scopes` change the client. Other fields are rejected when they ask
+     * for something a CIMD client can't have, such as redirect URIs or `consent_screen_enabled: false`.
+     *
+     * @var ?string $clientIdMetadataDocumentUrl
+     */
+    #[\Speakeasy\Serializer\Annotation\SerializedName('client_id_metadata_document_url')]
+    #[\Speakeasy\Serializer\Annotation\SkipWhenNull]
+    public ?string $clientIdMetadataDocumentUrl = null;
 
     /**
      * Enable exchanges from the active audience. Requires an audience URI. Disabling preserves target configuration.
@@ -114,7 +130,8 @@ class CreateOAuthApplicationRequestBody
     public ?bool $deviceAuthorizationGrantEnabled = null;
 
     /**
-     * @param  string  $name
+     * @param  ?string  $name
+     * @param  ?string  $clientIdMetadataDocumentUrl
      * @param  ?bool  $tokenExchangeEnabled
      * @param  ?bool  $adoptAudienceResource
      * @param  ?array<string>  $redirectUris
@@ -127,9 +144,10 @@ class CreateOAuthApplicationRequestBody
      * @param  ?bool  $public
      * @phpstan-pure
      */
-    public function __construct(string $name, ?bool $tokenExchangeEnabled = null, ?bool $adoptAudienceResource = null, ?array $redirectUris = null, ?string $callbackUrl = null, ?string $audienceUri = null, ?bool $public = null, ?string $scopes = 'profile email', ?bool $consentScreenEnabled = true, ?bool $pkceRequired = false, ?bool $deviceAuthorizationGrantEnabled = false)
+    public function __construct(?string $name = null, ?string $clientIdMetadataDocumentUrl = null, ?bool $tokenExchangeEnabled = null, ?bool $adoptAudienceResource = null, ?array $redirectUris = null, ?string $callbackUrl = null, ?string $audienceUri = null, ?bool $public = null, ?string $scopes = 'profile email', ?bool $consentScreenEnabled = true, ?bool $pkceRequired = false, ?bool $deviceAuthorizationGrantEnabled = false)
     {
         $this->name = $name;
+        $this->clientIdMetadataDocumentUrl = $clientIdMetadataDocumentUrl;
         $this->tokenExchangeEnabled = $tokenExchangeEnabled;
         $this->adoptAudienceResource = $adoptAudienceResource;
         $this->redirectUris = $redirectUris;

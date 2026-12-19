@@ -69,6 +69,14 @@ class Keys
 
     /**
      *
+     * @var ?string $y
+     */
+    #[\Speakeasy\Serializer\Annotation\SerializedName('y')]
+    #[\Speakeasy\Serializer\Annotation\SkipWhenNull]
+    public ?string $y = null;
+
+    /**
+     *
      * @var ?string $crv
      */
     #[\Speakeasy\Serializer\Annotation\SerializedName('crv')]
@@ -83,10 +91,11 @@ class Keys
      * @param  ?string  $n
      * @param  ?string  $e
      * @param  ?string  $x
+     * @param  ?string  $y
      * @param  ?string  $crv
      * @phpstan-pure
      */
-    public function __construct(?string $use = null, ?string $kty = null, ?string $kid = null, ?string $alg = null, ?string $n = null, ?string $e = null, ?string $x = null, ?string $crv = null)
+    public function __construct(?string $use = null, ?string $kty = null, ?string $kid = null, ?string $alg = null, ?string $n = null, ?string $e = null, ?string $x = null, ?string $y = null, ?string $crv = null)
     {
         $this->use = $use;
         $this->kty = $kty;
@@ -95,6 +104,7 @@ class Keys
         $this->n = $n;
         $this->e = $e;
         $this->x = $x;
+        $this->y = $y;
         $this->crv = $crv;
     }
 }

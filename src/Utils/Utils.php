@@ -483,7 +483,7 @@ function valToString(mixed $val, array $extras): string
  */
 function populateGlobal(mixed $value, string $type, string $field, array $globals): mixed
 {
-    if ($value === null && ! empty($globals['parameters'][$type][$field])) {
+    if ($value === null && isset($globals['parameters'][$type][$field])) {
         $value = $globals['parameters'][$type][$field];
     }
 
